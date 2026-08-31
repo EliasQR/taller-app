@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+// Copia este archivo como config/local.php y completa únicamente datos locales.
+return [
+    'host' => '127.0.0.1',
+    'port' => 3307,
+    'database' => 'taller_app',
+    'charset' => 'utf8mb4',
+    'username' => 'REPLACE_WITH_DATABASE_USER',
+    'password' => 'REPLACE_WITH_DATABASE_PASSWORD',
+];
