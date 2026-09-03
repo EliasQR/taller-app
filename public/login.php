@@ -1,14 +1,171 @@
 <?php
 declare(strict_types=1);
+
 require_once dirname(__DIR__) . '/app/bootstrap.php';
+
 use TallerApp\Auth\{Auth, LoginThrottle, Session};
-if (Auth::user() !== null) { header('Location: /taller-app/public/private/index.php'); exit; }
-$error = null;
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!Session::verifyCsrf($_POST['csrf_token'] ?? null)) { $error = 'No se ha podido procesar la solicitud.'; }
-    elseif (LoginThrottle::isBlocked()) { $error = 'No se ha podido iniciar sesión. Inténtalo más tarde.'; }
-    elseif (!Auth::attempt(TallerApp\Database\Connection::get(databaseConfig()), (string) ($_POST['email'] ?? ''), (string) ($_POST['password'] ?? ''))) { LoginThrottle::recordFailure(); $error = 'Email o contraseña incorrectos.'; }
-    else { header('Location: /taller-app/public/private/index.php'); exit; }
+
+if (Auth::user() !== null) {
+    header('Location: /taller-app/public/private/index.php');
+    exit;
 }
+
+$error = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!Session::verifyCsrf($_POST['csrf_token'] ?? null)) {
+        $error = 'No se ha podido procesar la solicitud.';
+    } elseif (LoginThrottle::isBlocked()) {
+        $error = 'No se ha podido iniciar sesión. Inténtalo más tarde.';
+    } elseif (
+        !Auth::attempt(
+            TallerApp\Database\Connection::get(databaseConfig()),
+            (string) ($_POST['email'] ?? ''),
+            (string) ($_POST['password'] ?? '')
+        )
+    ) {
+        LoginThrottle::recordFailure();
+        $error = 'Email o contraseña incorrectos.';
+    } else {
+        header('Location: /taller-app/public/private/index.php');
+        exit;
+    }
+}
+
 $notice = Session::flash('notice');
-?><!doctype html><html lang="es"><meta charset="utf-8"><title>Acceso | Taller App</title><body><h1>Taller App</h1><?php if ($notice): ?><p><?= e($notice) ?></p><?php endif; ?><?php if ($error): ?><p role="alert"><?= e($error) ?></p><?php endif; ?><form method="post" action=""><input type="hidden" name="csrf_token" value="<?= e(Session::csrfToken()) ?>"><label>Email <input type="email" name="email" required autocomplete="email"></label><br><label>Contraseña <input type="password" name="password" required autocomplete="current-password"></label><br><button type="submit">Iniciar sesión</button></form></body></html>
+?>
+
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Acceso | Taller App</title>
+
+    <link rel="stylesheet" href="/taller-app/public/assets/login.css">
+</head>
+
+<body class="login-page">
+
+    <main class="login-container">
+
+        <section class="login-card">
+
+            <div class="login-brand">
+                <div class="brand-icon">T</div>
+                <div>
+                    <h1>Taller App</h1>
+                    <p>Gestión del taller</p>
+                </div>
+            </div>
+
+            <div class="login-header">
+                <h2>Bienvenido</h2>
+                <p>Inicia sesión para acceder al sistema.</p>
+            </div>
+
+            <?php if ($notice): ?>
+                <div class="message message-notice">
+                    <?= e($notice) ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($error): ?>
+                <div class="message message-error" role="alert">
+                    <?= e($error) ?>
+                </div>
+            <?php endif; ?>
+
+            <form method="post" action="" class="login-form">
+
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= e(Session::csrfToken()) ?>"
+                >
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+
+                    <div class="input-wrapper">
+                        <span class="input-icon">✉</span>
+
+                        <input
+                            id="email"
+                            type="email"
+                            name="email"
+                            required
+                            autocomplete="email"
+                            placeholder="tu@email.com"
+                        >
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Contraseña</label>
+
+                    <div class="input-wrapper">
+                        <span class="input-icon">●</span>
+
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            required
+                            autocomplete="current-password"
+                            placeholder="Introduce tu contraseña"
+                        >
+      
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        id="password-toggle"
+                        aria-label="Mostrar contraseña"
+                    >
+                        <svg class="eye-icon eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path>
+                        <circle cx="12" cy="12" r="2.8"></circle>
+                        </svg>
+
+                                <svg class="eye-icon eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M3 3l18 18"></path>
+                                    <path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6.5 0 10 6 10 6a18.8 18.8 0 0 1-3.1 3.7"></path>
+                                 <path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.5 6 10 6c1.5 0 2.8-.3 4-.8"></path>
+                              </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="login-button">
+                    Iniciar sesión
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <div class="login-footer">
+                <span>Sistema privado del taller</span>
+            </div>
+
+        </section>
+
+    </main>
+<script>
+    const passwordInput = document.getElementById('password');
+    const passwordToggle = document.getElementById('password-toggle');
+
+    passwordToggle.addEventListener('click', () => {
+        const isPassword = passwordInput.type === 'password';
+
+        passwordInput.type = isPassword ? 'text' : 'password';
+
+        passwordToggle.classList.toggle('visible', isPassword);
+
+        passwordToggle.setAttribute(
+            'aria-label',
+            isPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+        );
+    });
+</script>
+</body>
+</html>
