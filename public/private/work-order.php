@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
-use TallerApp\Billing\QuoteService;
+use TallerApp\Billing\{InvoiceService, QuoteService};
 use TallerApp\Http\Page;
 use TallerApp\Inventory\PartRepository;
 use TallerApp\Settings\Settings;
@@ -60,6 +60,10 @@ if (Page::isPost()) {
                 WorkOrderService::removePart($db, $order, (int) ($_POST['line_id'] ?? 0), $user['id']);
                 Page::flash('notice', 'Pieza retirada y devuelta al stock.');
                 break;
+            case 'create_invoice':
+                $invoiceId = InvoiceService::createFromWorkOrder($db, $id, $user['id']);
+                Page::flash('notice', 'Factura creada.');
+                redirect('private/invoice.php', ['id' => $invoiceId]);
             case 'create_quote':
                 $quoteId = QuoteService::createFromWorkOrder($db, $id, $user['id']);
                 Page::flash('notice', 'Presupuesto creado. Revísalo e imprímelo para el cliente.');
@@ -230,6 +234,10 @@ echo Form::errorSummary($errors);
     <div class="form-actions" style="justify-content:flex-start">
         <?php if ($editable && ($tasks || $parts)): ?>
             <form method="post" class="inline"><?= Form::csrf() ?><button class="btn btn-secondary" name="action" value="create_quote"><?= $quotes ? 'Nueva versión de presupuesto' : 'Crear presupuesto' ?></button></form>
+        <?php endif; ?>
+        <?php if (!$invoices && ($tasks || $parts) && $order['status_code'] !== 'cancelled'): ?>
+            <form method="post" class="inline"><?= Form::csrf() ?><button class="btn btn-primary" name="action" value="create_invoice"
+                onclick="return confirm('¿Crear la factura con las líneas actuales? Después no se podrá modificar el importe.')">Crear factura</button></form>
         <?php endif; ?>
     </div>
     <?php if ($quotes): ?>
