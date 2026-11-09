@@ -30,7 +30,7 @@ final class Layout
         $brand = e(Settings::get('workshop_name', 'Taller App'));
 
         echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=2"></head><body>'
+            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=3"></head><body>'
             . '<input id="nav-toggle" type="checkbox"><aside><a class="brand" href="' . e(url('private/index.php')) . '">' . $brand . '</a><nav>';
         foreach (self::NAV as $file => [$icon, $label]) {
             $class = $file === $active ? ' class="active"' : '';
@@ -65,6 +65,16 @@ final class Layout
     public static function badge(string $text, string $code = ''): string
     {
         return '<span class="badge ' . e($code) . '">' . e($text) . '</span>';
+    }
+
+    /** Pestañas de sección: [ 'archivo.php' => 'Etiqueta' ] */
+    public static function tabs(array $tabs, string $active): void
+    {
+        echo '<nav class="chips" style="margin-bottom:16px" aria-label="Secciones">';
+        foreach ($tabs as $file => $label) {
+            echo '<a class="chip' . ($file === $active ? ' active' : '') . '" href="' . e(url('private/' . $file)) . '">' . e($label) . '</a>';
+        }
+        echo '</nav>';
     }
 
     /** Enlace con aspecto de botón. */
