@@ -4,6 +4,7 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
 use TallerApp\Auth\PasswordPolicy;
 use TallerApp\Http\Page;
+use TallerApp\Notifications\SoundCatalog;
 use TallerApp\Settings\Settings;
 use TallerApp\Support\{Input, ValidationException};
 use TallerApp\Users\{UserPreferences, UserRepository};
@@ -58,7 +59,8 @@ if (Page::isPost()) {
             case 'notifications':
                 UserPreferences::save($db, $user['id'], [
                     'notify_types' => implode(',', array_map('strval', (array) ($_POST['notify_types'] ?? []))),
-                    'notify_sound' => (string) ($_POST['notify_sound'] ?? ''),
+                    'notify_sound' => ($_POST['sound_category'] ?? '') === 'none' ? 'none' : (string) ($_POST['notify_sound'] ?? ''),
+                    'notify_volume' => (string) ($_POST['notify_volume'] ?? '80'),
                     'notify_desktop' => $in->bool('notify_desktop') ? '1' : '0',
                     'notify_interval' => (string) ($_POST['notify_interval'] ?? '2'),
                     'auto_hide_alerts' => $in->bool('auto_hide_alerts') ? '1' : '0',
@@ -203,14 +205,26 @@ echo Form::errorSummary($errors);
     <div class="settings-section">
         <h3>Efectos cuando llega un aviso nuevo</h3>
         <p class="muted">La campana se mueve y, si lo activas, suena o aparece una notificación de Windows. Solo funciona con la aplicación abierta en alguna pestaña.</p>
-        <div class="form-grid">
+        <?php [$currentCategory, $currentSound] = $prefs['notify_sound'] === 'none' ? ['none', ''] : explode('/', $prefs['notify_sound'], 2); ?>
+        <div class="form-grid cols-3">
+            <div class="field">
+                <label for="f-sound_category">Tipo de sonido</label>
+                <select id="f-sound_category" name="sound_category">
+                    <option value="none" <?= $currentCategory === 'none' ? 'selected' : '' ?>>Sin sonido</option>
+                    <?php foreach (SoundCatalog::CATEGORIES as $code => $info): ?>
+                        <option value="<?= e($code) ?>" <?= $currentCategory === $code ? 'selected' : '' ?>><?= e($info['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div class="field">
                 <label for="f-notify_sound">Sonido</label>
-                <div style="display:flex;gap:8px">
-                    <select id="f-notify_sound" name="notify_sound">
-                        <?php foreach (UserPreferences::SOUNDS as $code => $label): ?><option value="<?= e($code) ?>" <?= $prefs['notify_sound'] === $code ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
-                    </select>
-                    <button type="button" class="btn btn-secondary" onclick="tallerSound(document.getElementById('f-notify_sound').value)">▶ Probar</button>
+                <select id="f-notify_sound" name="notify_sound" data-current="<?= e($prefs['notify_sound']) ?>"></select>
+            </div>
+            <div class="field">
+                <label for="f-notify_volume">Volumen: <output id="volume-out"><?= (int) $prefs['notify_volume'] ?></output> %</label>
+                <div style="display:flex;gap:8px;align-items:center">
+                    <input type="range" id="f-notify_volume" name="notify_volume" min="0" max="100" step="5" value="<?= (int) $prefs['notify_volume'] ?>" style="padding:0;accent-color:var(--accent)">
+                    <button type="button" class="btn btn-secondary" id="sound-test">▶ Probar</button>
                 </div>
             </div>
             <?= Form::select('notify_interval', 'Comprobar avisos cada', ['1' => '1 minuto', '2' => '2 minutos', '5' => '5 minutos', '10' => '10 minutos', '30' => '30 minutos'], $prefs['notify_interval']) ?>
@@ -228,6 +242,38 @@ echo Form::errorSummary($errors);
     <div class="form-actions"><button class="btn btn-primary">Guardar avisos</button></div>
 </form>
 <script>
+    // Selector de tonos: al elegir un tipo, la segunda lista muestra solo sus sonidos y suena al cambiar.
+    (() => {
+        const catalog = <?= json_encode(SoundCatalog::forJs(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+        const category = document.getElementById('f-sound_category');
+        const sound = document.getElementById('f-notify_sound');
+        const volume = document.getElementById('f-notify_volume');
+        const out = document.getElementById('volume-out');
+        const current = sound.dataset.current;
+        function fill(play) {
+            const info = catalog[category.value];
+            sound.replaceChildren();
+            sound.disabled = !info;
+            if (!info) { sound.append(new Option('—', '')); return; }
+            for (const [code, s] of Object.entries(info.sounds)) {
+                const value = category.value + '/' + code;
+                sound.append(new Option(s.label, value, false, value === current));
+            }
+            if (play) test();
+        }
+        function test() {
+            const [cat, code] = (sound.value || '').split('/');
+            const url = catalog[cat]?.sounds[code]?.url;
+            if (url) tallerPlay(url, volume.value);
+        }
+        category.addEventListener('change', () => fill(true));
+        sound.addEventListener('change', test);
+        volume.addEventListener('input', () => { out.textContent = volume.value; });
+        volume.addEventListener('change', test);
+        document.getElementById('sound-test').addEventListener('click', test);
+        fill(false);
+    })();
+
     (() => {
         const state = document.getElementById('perm-state');
         const btn = document.getElementById('perm-btn');

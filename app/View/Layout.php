@@ -6,7 +6,7 @@ namespace TallerApp\View;
 
 use TallerApp\Auth\Session;
 use TallerApp\Database\Connection;
-use TallerApp\Notifications\NotificationService;
+use TallerApp\Notifications\{NotificationService, SoundCatalog};
 use TallerApp\Settings\Settings;
 use TallerApp\Users\UserPreferences;
 
@@ -60,7 +60,8 @@ final class Layout
 
         $htmlAttrs = ' data-theme="' . e($prefs['theme']) . '" data-accent="' . e($prefs['accent']) . '" data-density="' . e($prefs['density'])
             . '" data-text="' . e($prefs['text_size']) . '"' . ($prefs['reduce_motion'] === '1' ? ' data-motion="reduce"' : '');
-        $bodyAttrs = ' data-user="' . (int) $user['id'] . '" data-notify-sound="' . e($prefs['notify_sound']) . '" data-notify-desktop="'
+        $bodyAttrs = ' data-user="' . (int) $user['id'] . '" data-notify-sound="' . e(SoundCatalog::url($prefs['notify_sound']))
+            . '" data-notify-volume="' . e($prefs['notify_volume']) . '" data-notify-desktop="'
             . e($prefs['notify_desktop']) . '" data-notify-interval="' . e($prefs['notify_interval']) . '" data-notify-endpoint="'
             . e(url('private/notifications.php')) . '" data-auto-hide="' . e($prefs['auto_hide_alerts']) . '"';
 
@@ -149,7 +150,7 @@ final class Layout
 
     public static function end(): void
     {
-        echo '</section></main><script src="' . e(url('assets/app.js')) . '?v=1"></script></body></html>';
+        echo '</section></main><script src="' . e(url('assets/app.js')) . '?v=2"></script></body></html>';
     }
 
     /** Todas las entradas que se pueden ocultar del menú: archivo => "Grupo › Página". */

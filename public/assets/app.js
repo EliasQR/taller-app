@@ -4,36 +4,25 @@
     const body = document.body;
     const cfg = {
         user: body.dataset.user,
-        sound: body.dataset.notifySound || 'none',
+        sound: body.dataset.notifySound || '',
+        volume: parseInt(body.dataset.notifyVolume || '80', 10),
         desktop: body.dataset.notifyDesktop === '1',
         interval: Math.max(1, parseInt(body.dataset.notifyInterval || '2', 10)),
         endpoint: body.dataset.notifyEndpoint,
         autoHide: body.dataset.autoHide === '1',
     };
 
-    /* ---------- Sonidos (Web Audio, sin archivos) ---------- */
-    let audio;
-    function tone(freq, start, duration, volume = 0.18, type = 'sine') {
-        const osc = audio.createOscillator();
-        const gain = audio.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.0001, audio.currentTime + start);
-        gain.gain.exponentialRampToValueAtTime(volume, audio.currentTime + start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + start + duration);
-        osc.connect(gain).connect(audio.destination);
-        osc.start(audio.currentTime + start);
-        osc.stop(audio.currentTime + start + duration + 0.05);
-    }
-    window.tallerSound = (name) => {
-        if (!name || name === 'none') return;
+    /* ---------- Sonidos: archivos de assets/sounds con el volumen elegido (0–100) ---------- */
+    let player;
+    window.tallerPlay = (url, volume = 80) => {
+        if (!url) return;
         try {
-            audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-            if (audio.state === 'suspended') audio.resume();
-            if (name === 'soft') tone(660, 0, 0.35);
-            if (name === 'bell') { tone(880, 0, 1.2, 0.2); tone(1760, 0, 0.8, 0.06); tone(1320, 0.02, 0.9, 0.05); }
-            if (name === 'double') { tone(740, 0, 0.18, 0.2, 'triangle'); tone(988, 0.22, 0.25, 0.2, 'triangle'); }
-        } catch (e) { /* el navegador no permite sonido todavía */ }
+            if (player) player.pause();
+            player = new Audio(url);
+            player.volume = Math.max(0, Math.min(1, Number(volume) / 100));
+            const p = player.play();
+            if (p && p.catch) p.catch(() => { /* el navegador bloquea el sonido hasta que se interactúa con la página */ });
+        } catch (e) { /* sin audio */ }
     };
 
     /* ---------- Avisos que desaparecen solos ---------- */
@@ -76,7 +65,7 @@
         bell.classList.remove('ring');
         void bell.offsetWidth;
         bell.classList.add('ring');
-        window.tallerSound(cfg.sound);
+        window.tallerPlay(cfg.sound, cfg.volume);
         if (cfg.desktop && 'Notification' in window && Notification.permission === 'granted') {
             try { new Notification(document.querySelector('.brand')?.textContent || 'Taller', { body: grown.map(i => i.label).join('\n') }); } catch (e) { /* no disponible */ }
         }

@@ -6,6 +6,7 @@ namespace TallerApp\Users;
 
 use PDO;
 use TallerApp\Database\Connection;
+use TallerApp\Notifications\SoundCatalog;
 
 /** Preferencias personales de cada usuario, con valores por defecto. */
 final class UserPreferences
@@ -46,7 +47,8 @@ final class UserPreferences
         'quotes_sent' => 'Presupuestos enviados sin respuesta',
     ];
 
-    public const SOUNDS = ['none' => 'Sin sonido', 'soft' => 'Suave', 'bell' => 'Campanilla', 'double' => 'Doble aviso'];
+    /** Valores de la versión anterior (sonidos sintetizados) y su equivalente actual. */
+    private const LEGACY_SOUNDS = ['soft' => 'suaves/tono', 'bell' => 'campanas/campanilla', 'double' => 'pitidos/doble'];
 
     public const DEFAULTS = [
         'theme' => 'light',
@@ -58,7 +60,8 @@ final class UserPreferences
         'auto_hide_alerts' => '1',
         'hidden_menu' => '',
         'notify_types' => 'appointments_soon,appointments_today,ready,low_stock,unpaid,quotes_sent',
-        'notify_sound' => 'soft',
+        'notify_sound' => SoundCatalog::DEFAULT,
+        'notify_volume' => '80',
         'notify_desktop' => '0',
         'notify_interval' => '2',
     ];
@@ -129,7 +132,11 @@ final class UserPreferences
         $v['density'] = $pick($v['density'], self::DENSITIES, 'normal');
         $v['text_size'] = $pick($v['text_size'], self::TEXT_SIZES, 'normal');
         $v['start_page'] = $pick($v['start_page'], self::START_PAGES, 'index.php');
-        $v['notify_sound'] = $pick($v['notify_sound'], self::SOUNDS, 'soft');
+        $v['notify_sound'] = self::LEGACY_SOUNDS[$v['notify_sound']] ?? $v['notify_sound'];
+        if (!SoundCatalog::isValid($v['notify_sound'])) {
+            $v['notify_sound'] = SoundCatalog::DEFAULT;
+        }
+        $v['notify_volume'] = (string) max(0, min(100, (int) $v['notify_volume']));
         foreach (['reduce_motion', 'auto_hide_alerts', 'notify_desktop'] as $flag) {
             $v[$flag] = $v[$flag] === '1' ? '1' : '0';
         }
