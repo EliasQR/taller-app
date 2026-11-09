@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
+use TallerApp\Billing\QuoteService;
 use TallerApp\Http\Page;
 use TallerApp\Inventory\PartRepository;
 use TallerApp\Settings\Settings;
@@ -59,6 +60,10 @@ if (Page::isPost()) {
                 WorkOrderService::removePart($db, $order, (int) ($_POST['line_id'] ?? 0), $user['id']);
                 Page::flash('notice', 'Pieza retirada y devuelta al stock.');
                 break;
+            case 'create_quote':
+                $quoteId = QuoteService::createFromWorkOrder($db, $id, $user['id']);
+                Page::flash('notice', 'Presupuesto creado. Revísalo e imprímelo para el cliente.');
+                redirect('private/quote.php', ['id' => $quoteId]);
         }
         redirect('private/work-order.php', ['id' => $id]);
     } catch (ValidationException $e) {
@@ -222,6 +227,11 @@ echo Form::errorSummary($errors);
         <div class="grand"><span>Total</span><span><?= money($subtotal + $vat) ?></span></div>
     </div>
     <div id="billing">
+    <div class="form-actions" style="justify-content:flex-start">
+        <?php if ($editable && ($tasks || $parts)): ?>
+            <form method="post" class="inline"><?= Form::csrf() ?><button class="btn btn-secondary" name="action" value="create_quote"><?= $quotes ? 'Nueva versión de presupuesto' : 'Crear presupuesto' ?></button></form>
+        <?php endif; ?>
+    </div>
     <?php if ($quotes): ?>
         <h3 style="margin-top:18px">Presupuestos</h3>
         <?php foreach ($quotes as $qt): ?>
