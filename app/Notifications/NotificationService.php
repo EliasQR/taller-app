@@ -11,7 +11,7 @@ use TallerApp\Users\UserPreferences;
 final class NotificationService
 {
     /**
-     * @return list<array{type:string, label:string, count:int, url:string}>
+     * @return list<array{type:string, level:string, label:string, count:int, url:string}>
      */
     public static function forUser(PDO $db, array $prefs): array
     {
@@ -52,7 +52,10 @@ final class NotificationService
             }
             $count = (int) $db->query($sql)->fetchColumn();
             if ($count > 0) {
-                $items[] = ['type' => $type, 'label' => $count . ' ' . ($count === 1 ? $one : $many), 'count' => $count, 'url' => url($path)];
+                $items[] = [
+                    'type' => $type, 'level' => UserPreferences::levelOf($type),
+                    'label' => $count . ' ' . ($count === 1 ? $one : $many), 'count' => $count, 'url' => url($path),
+                ];
             }
         }
 

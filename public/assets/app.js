@@ -4,8 +4,7 @@
     const body = document.body;
     const cfg = {
         user: body.dataset.user,
-        sound: body.dataset.notifySound || '',
-        volume: parseInt(body.dataset.notifyVolume || '80', 10),
+        sounds: (() => { try { return JSON.parse(body.dataset.notifySounds || '{}'); } catch (e) { return {}; } })(),
         desktop: body.dataset.notifyDesktop === '1',
         interval: Math.max(1, parseInt(body.dataset.notifyInterval || '2', 10)),
         endpoint: body.dataset.notifyEndpoint,
@@ -65,7 +64,10 @@
         bell.classList.remove('ring');
         void bell.offsetWidth;
         bell.classList.add('ring');
-        window.tallerPlay(cfg.sound, cfg.volume);
+        // Suena el nivel más importante de lo que ha llegado: urgente > importante > informativo.
+        const level = ['urgent', 'important', 'info'].find(l => grown.some(i => i.level === l)) || 'info';
+        const sound = cfg.sounds[level] || {};
+        window.tallerPlay(sound.url, sound.volume);
         if (cfg.desktop && 'Notification' in window && Notification.permission === 'granted') {
             try { new Notification(document.querySelector('.brand')?.textContent || 'Taller', { body: grown.map(i => i.label).join('\n') }); } catch (e) { /* no disponible */ }
         }

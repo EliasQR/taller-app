@@ -6,7 +6,7 @@ namespace TallerApp\View;
 
 use TallerApp\Auth\Session;
 use TallerApp\Database\Connection;
-use TallerApp\Notifications\{NotificationService, SoundCatalog};
+use TallerApp\Notifications\NotificationService;
 use TallerApp\Settings\Settings;
 use TallerApp\Users\UserPreferences;
 
@@ -60,13 +60,13 @@ final class Layout
 
         $htmlAttrs = ' data-theme="' . e($prefs['theme']) . '" data-accent="' . e($prefs['accent']) . '" data-density="' . e($prefs['density'])
             . '" data-text="' . e($prefs['text_size']) . '"' . ($prefs['reduce_motion'] === '1' ? ' data-motion="reduce"' : '');
-        $bodyAttrs = ' data-user="' . (int) $user['id'] . '" data-notify-sound="' . e(SoundCatalog::url($prefs['notify_sound']))
-            . '" data-notify-volume="' . e($prefs['notify_volume']) . '" data-notify-desktop="'
+        $bodyAttrs = ' data-user="' . (int) $user['id'] . '" data-notify-sounds="' . e(json_encode(UserPreferences::soundsForJs($prefs)))
+            . '" data-notify-desktop="'
             . e($prefs['notify_desktop']) . '" data-notify-interval="' . e($prefs['notify_interval']) . '" data-notify-endpoint="'
             . e(url('private/notifications.php')) . '" data-auto-hide="' . e($prefs['auto_hide_alerts']) . '"';
 
         echo '<!doctype html><html lang="es"' . $htmlAttrs . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=7"></head><body' . $bodyAttrs . '>'
+            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=8"></head><body' . $bodyAttrs . '>'
             . '<input id="nav-toggle" type="checkbox"><label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>'
             . '<aside><a class="brand" href="' . e(url('private/index.php')) . '">' . $brand . '</a>'
             . self::renderNav($active, UserPreferences::list($prefs, 'hidden_menu'))
@@ -150,7 +150,7 @@ final class Layout
 
     public static function end(): void
     {
-        echo '</section></main><script src="' . e(url('assets/app.js')) . '?v=2"></script></body></html>';
+        echo '</section></main><script src="' . e(url('assets/app.js')) . '?v=3"></script></body></html>';
     }
 
     /** Todas las entradas que se pueden ocultar del menú: archivo => "Grupo › Página". */

@@ -57,10 +57,13 @@ if (Page::isPost()) {
                 Page::flash('notice', 'Apariencia guardada.');
                 break;
             case 'notifications':
-                UserPreferences::save($db, $user['id'], [
+                $levels = [];
+                foreach (array_keys(UserPreferences::LEVELS) as $level) {
+                    $levels["sound_{$level}"] = ($_POST["category_{$level}"] ?? '') === 'none' ? 'none' : (string) ($_POST["sound_{$level}"] ?? '');
+                    $levels["volume_{$level}"] = (string) ($_POST["volume_{$level}"] ?? '80');
+                }
+                UserPreferences::save($db, $user['id'], $levels + [
                     'notify_types' => implode(',', array_map('strval', (array) ($_POST['notify_types'] ?? []))),
-                    'notify_sound' => ($_POST['sound_category'] ?? '') === 'none' ? 'none' : (string) ($_POST['notify_sound'] ?? ''),
-                    'notify_volume' => (string) ($_POST['notify_volume'] ?? '80'),
                     'notify_desktop' => $in->bool('notify_desktop') ? '1' : '0',
                     'notify_interval' => (string) ($_POST['notify_interval'] ?? '2'),
                     'auto_hide_alerts' => $in->bool('auto_hide_alerts') ? '1' : '0',
@@ -204,29 +207,39 @@ echo Form::errorSummary($errors);
     </div>
     <div class="settings-section">
         <h3>Efectos cuando llega un aviso nuevo</h3>
-        <p class="muted">La campana se mueve y, si lo activas, suena o aparece una notificación de Windows. Solo funciona con la aplicación abierta en alguna pestaña.</p>
-        <?php [$currentCategory, $currentSound] = $prefs['notify_sound'] === 'none' ? ['none', ''] : explode('/', $prefs['notify_sound'], 2); ?>
-        <div class="form-grid cols-3">
-            <div class="field">
-                <label for="f-sound_category">Tipo de sonido</label>
-                <select id="f-sound_category" name="sound_category">
-                    <option value="none" <?= $currentCategory === 'none' ? 'selected' : '' ?>>Sin sonido</option>
-                    <?php foreach (SoundCatalog::CATEGORIES as $code => $info): ?>
-                        <option value="<?= e($code) ?>" <?= $currentCategory === $code ? 'selected' : '' ?>><?= e($info['label']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="field">
-                <label for="f-notify_sound">Sonido</label>
-                <select id="f-notify_sound" name="notify_sound" data-current="<?= e($prefs['notify_sound']) ?>"></select>
-            </div>
-            <div class="field">
-                <label for="f-notify_volume">Volumen: <output id="volume-out"><?= (int) $prefs['notify_volume'] ?></output> %</label>
-                <div style="display:flex;gap:8px;align-items:center">
-                    <input type="range" id="f-notify_volume" name="notify_volume" min="0" max="100" step="5" value="<?= (int) $prefs['notify_volume'] ?>" style="padding:0;accent-color:var(--accent)">
-                    <button type="button" class="btn btn-secondary" id="sound-test">▶ Probar</button>
+        <p class="muted">La campana se mueve y suena según la importancia del aviso. Si llegan varios a la vez, suena el más importante. Solo funciona con la aplicación abierta en alguna pestaña.</p>
+        <div class="sound-levels">
+        <?php foreach (UserPreferences::LEVELS as $level => $info):
+            $value = $prefs["sound_{$level}"];
+            $category = $value === 'none' ? 'none' : explode('/', $value, 2)[0]; ?>
+            <div class="sound-level" data-level="<?= e($level) ?>">
+                <div class="sound-level-head"><span class="level-dot level-<?= e($level) ?>"></span><strong><?= e($info['label']) ?></strong><span class="muted small"><?= e($info['hint']) ?></span></div>
+                <div class="form-grid cols-3">
+                    <div class="field">
+                        <label for="f-category_<?= e($level) ?>">Tipo de sonido</label>
+                        <select id="f-category_<?= e($level) ?>" name="category_<?= e($level) ?>" class="js-category">
+                            <option value="none" <?= $category === 'none' ? 'selected' : '' ?>>Sin sonido</option>
+                            <?php foreach (SoundCatalog::CATEGORIES as $code => $cat): ?>
+                                <option value="<?= e($code) ?>" <?= $category === $code ? 'selected' : '' ?>><?= e($cat['label']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="f-sound_<?= e($level) ?>">Sonido</label>
+                        <select id="f-sound_<?= e($level) ?>" name="sound_<?= e($level) ?>" class="js-sound" data-current="<?= e($value) ?>"></select>
+                    </div>
+                    <div class="field">
+                        <label for="f-volume_<?= e($level) ?>">Volumen: <output class="js-volume-out"><?= (int) $prefs["volume_{$level}"] ?></output> %</label>
+                        <div style="display:flex;gap:8px;align-items:center">
+                            <input type="range" id="f-volume_<?= e($level) ?>" name="volume_<?= e($level) ?>" class="js-volume" min="0" max="100" step="5" value="<?= (int) $prefs["volume_{$level}"] ?>" style="padding:0">
+                            <button type="button" class="btn btn-secondary js-test" aria-label="Probar sonido <?= e($info['label']) ?>">▶ Probar</button>
+                        </div>
+                    </div>
                 </div>
             </div>
+        <?php endforeach; ?>
+        </div>
+        <div class="form-grid" style="margin-top:14px">
             <?= Form::select('notify_interval', 'Comprobar avisos cada', ['1' => '1 minuto', '2' => '2 minutos', '5' => '5 minutos', '10' => '10 minutos', '30' => '30 minutos'], $prefs['notify_interval']) ?>
             <div class="field field-wide">
                 <label class="check"><input type="checkbox" name="notify_desktop" value="1" <?= $prefs['notify_desktop'] === '1' ? 'checked' : '' ?>> Mostrar notificaciones de Windows</label>
@@ -242,36 +255,39 @@ echo Form::errorSummary($errors);
     <div class="form-actions"><button class="btn btn-primary">Guardar avisos</button></div>
 </form>
 <script>
-    // Selector de tonos: al elegir un tipo, la segunda lista muestra solo sus sonidos y suena al cambiar.
+    // Selector de tonos (uno por nivel): al elegir un tipo, la segunda lista muestra solo sus sonidos y suena al cambiar.
     (() => {
         const catalog = <?= json_encode(SoundCatalog::forJs(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
-        const category = document.getElementById('f-sound_category');
-        const sound = document.getElementById('f-notify_sound');
-        const volume = document.getElementById('f-notify_volume');
-        const out = document.getElementById('volume-out');
-        const current = sound.dataset.current;
-        function fill(play) {
-            const info = catalog[category.value];
-            sound.replaceChildren();
-            sound.disabled = !info;
-            if (!info) { sound.append(new Option('—', '')); return; }
-            for (const [code, s] of Object.entries(info.sounds)) {
-                const value = category.value + '/' + code;
-                sound.append(new Option(s.label, value, false, value === current));
+        document.querySelectorAll('.sound-level').forEach(row => {
+            const category = row.querySelector('.js-category');
+            const sound = row.querySelector('.js-sound');
+            const volume = row.querySelector('.js-volume');
+            const out = row.querySelector('.js-volume-out');
+            const current = sound.dataset.current;
+            function test() {
+                const [cat, code] = (sound.value || '').split('/');
+                const url = catalog[cat]?.sounds[code]?.url;
+                if (url) tallerPlay(url, volume.value);
             }
-            if (play) test();
-        }
-        function test() {
-            const [cat, code] = (sound.value || '').split('/');
-            const url = catalog[cat]?.sounds[code]?.url;
-            if (url) tallerPlay(url, volume.value);
-        }
-        category.addEventListener('change', () => fill(true));
-        sound.addEventListener('change', test);
-        volume.addEventListener('input', () => { out.textContent = volume.value; });
-        volume.addEventListener('change', test);
-        document.getElementById('sound-test').addEventListener('click', test);
-        fill(false);
+            function fill(play) {
+                const info = catalog[category.value];
+                sound.replaceChildren();
+                sound.disabled = !info;
+                row.querySelector('.js-test').disabled = !info;
+                if (!info) { sound.append(new Option('—', '')); return; }
+                for (const [code, s] of Object.entries(info.sounds)) {
+                    const value = category.value + '/' + code;
+                    sound.append(new Option(s.label, value, false, value === current));
+                }
+                if (play) test();
+            }
+            category.addEventListener('change', () => fill(true));
+            sound.addEventListener('change', test);
+            volume.addEventListener('input', () => { out.textContent = volume.value; });
+            volume.addEventListener('change', test);
+            row.querySelector('.js-test').addEventListener('click', test);
+            fill(false);
+        });
     })();
 
     (() => {

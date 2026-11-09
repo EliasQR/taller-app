@@ -37,6 +37,16 @@ final class SoundCatalog
             'clasica' => 'Alarma clásica',
             'urgente' => 'Urgente',
         ]],
+        'taller' => ['label' => 'Taller', 'sounds' => [
+            'claxon' => 'Claxon',
+            'metal' => 'Golpe metálico',
+            'timbre' => 'Timbre eléctrico',
+        ]],
+        'telefono' => ['label' => 'Teléfono clásico', 'sounds' => [
+            'clasico' => 'Riiing clásico',
+            'oficina' => 'Teléfono de oficina',
+            'trino' => 'Trino',
+        ]],
         'suaves' => ['label' => 'Suaves', 'sounds' => [
             'gota' => 'Gota',
             'burbuja' => 'Burbuja',

@@ -129,6 +129,36 @@ $sounds = [
     'alarmas/clasica' => [1.0, function (Track $t) { for ($i = 0; $i < 8; $i++) { $t->note($i * 0.125, $i % 2 ? 1000 : 800, 0.12, 'square', 5); } }, 0.8],
     'alarmas/urgente' => [1.0, function (Track $t) { for ($i = 0; $i < 8; $i++) { $t->note($i * 0.12, 1400, 0.06, 'square', 5); } }, 0.8],
 
+    // Taller: claxon de dos tonos (pi-piii), martillo sobre metal y timbre eléctrico de campana.
+    'taller/claxon' => [0.9, fn (Track $t) => $t->note(0, 415, 0.22, 'square', 5)->note(0, 523, 0.22, 'square', 5, 0.8)
+        ->note(0.32, 415, 0.5, 'square', 5)->note(0.32, 523, 0.5, 'square', 5, 0.8), 0.85],
+    'taller/metal' => [0.9, fn (Track $t) => $t->note(0, 1830, 0.5, 'bell', 0.09)->note(0, 2950, 0.4, 'bell', 0.06, 0.6)
+        ->note(0.3, 1830, 0.55, 'bell', 0.1)->note(0.3, 2950, 0.45, 'bell', 0.07, 0.6), 0.9],
+    'taller/timbre' => [1.3, function (Track $t) { for ($i = 0; $i < 28; $i++) { $t->note($i * 0.038, 1320, 0.3, 'bell', 0.04, 0.8); } }, 0.9],
+
+    // Teléfono: martillo entre dos campanas (~25 golpes por segundo), dos timbrazos.
+    'telefono/clasico' => [2.0, function (Track $t) {
+        foreach ([0, 1.05] as $start) {
+            for ($i = 0; $i < 20; $i++) {
+                $t->note($start + $i * 0.04, $i % 2 ? 1175 : 1397, 0.25, 'bell', 0.05, 0.9);
+            }
+        }
+    }, 0.9],
+    'telefono/oficina' => [1.4, function (Track $t) {
+        foreach ([0, 0.75] as $start) {
+            for ($i = 0; $i < 10; $i++) {
+                $t->note($start + $i * 0.05, $i % 2 ? 1250 : 1000, 0.05, 'triangle', 5);
+            }
+        }
+    }, 0.8],
+    'telefono/trino' => [1.2, function (Track $t) {
+        foreach ([0, 0.6] as $start) {
+            for ($i = 0; $i < 9; $i++) {
+                $t->note($start + $i * 0.05, $i % 2 ? 1800 : 1400, 0.05, 'sine', 5);
+            }
+        }
+    }, 0.8],
+
     'suaves/gota' => [0.4, fn (Track $t) => $t->sweep(0, 0.12, 1400, 450, 'sine', 0.06)->sweep(0.17, 0.1, 1200, 500, 'sine', 0.05, 0.3), 0.8],
     'suaves/burbuja' => [0.35, fn (Track $t) => $t->sweep(0, 0.1, 350, 900, 'sine', 0.07)->sweep(0.12, 0.1, 450, 1100, 'sine', 0.07, 0.8), 0.8],
     'suaves/tono' => [0.6, fn (Track $t) => $t->note(0, E5, 0.55, 'sine', 0.25), 0.8],

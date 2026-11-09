@@ -47,7 +47,17 @@ final class UserPreferences
         'quotes_sent' => 'Presupuestos enviados sin respuesta',
     ];
 
-    /** Valores de la versión anterior (sonidos sintetizados) y su equivalente actual. */
+    /**
+     * Niveles de aviso: cada uno tiene su sonido y su volumen.
+     * Cuando llegan varios avisos a la vez suena el del nivel más alto.
+     */
+    public const LEVELS = [
+        'urgent' => ['label' => 'Urgente', 'hint' => 'Cita en menos de 30 minutos', 'types' => ['appointments_soon']],
+        'important' => ['label' => 'Importante', 'hint' => 'Vehículo listo para entregar, citas de hoy', 'types' => ['ready', 'appointments_today']],
+        'info' => ['label' => 'Informativo', 'hint' => 'Stock bajo, facturas por cobrar, presupuestos sin respuesta', 'types' => ['low_stock', 'unpaid', 'quotes_sent']],
+    ];
+
+    /** Valores de versiones anteriores (sonidos sintetizados) y su equivalente actual. */
     private const LEGACY_SOUNDS = ['soft' => 'suaves/tono', 'bell' => 'campanas/campanilla', 'double' => 'pitidos/doble'];
 
     public const DEFAULTS = [
@@ -60,8 +70,12 @@ final class UserPreferences
         'auto_hide_alerts' => '1',
         'hidden_menu' => '',
         'notify_types' => 'appointments_soon,appointments_today,ready,low_stock,unpaid,quotes_sent',
-        'notify_sound' => SoundCatalog::DEFAULT,
-        'notify_volume' => '80',
+        'sound_urgent' => 'alarmas/clasica',
+        'volume_urgent' => '100',
+        'sound_important' => SoundCatalog::DEFAULT,
+        'volume_important' => '85',
+        'sound_info' => 'suaves/gota',
+        'volume_info' => '60',
         'notify_desktop' => '0',
         'notify_interval' => '2',
     ];
@@ -77,9 +91,15 @@ final class UserPreferences
             try {
                 $statement = Connection::get(databaseConfig())->prepare('SELECT pref_key, pref_value FROM user_preferences WHERE user_id = ?');
                 $statement->execute([$userId]);
-                foreach ($statement as $row) {
-                    if (array_key_exists($row['pref_key'], self::DEFAULTS)) {
-                        $values[$row['pref_key']] = (string) $row['pref_value'];
+                $stored = $statement->fetchAll(PDO::FETCH_KEY_PAIR);
+                // Antes había un único sonido y volumen: pasan a ser los del nivel «Importante».
+                $stored += array_filter([
+                    'sound_important' => $stored['notify_sound'] ?? null,
+                    'volume_important' => $stored['notify_volume'] ?? null,
+                ], static fn ($v) => $v !== null);
+                foreach ($stored as $key => $value) {
+                    if (array_key_exists($key, self::DEFAULTS)) {
+                        $values[$key] = (string) $value;
                     }
                 }
             } catch (\Throwable) {
@@ -117,6 +137,29 @@ final class UserPreferences
         return url('private/' . self::forUser($userId)['start_page']);
     }
 
+    /** Nivel (urgent / important / info) de un tipo de aviso. */
+    public static function levelOf(string $type): string
+    {
+        foreach (self::LEVELS as $level => $info) {
+            if (in_array($type, $info['types'], true)) {
+                return $level;
+            }
+        }
+
+        return 'info';
+    }
+
+    /** Sonido y volumen de cada nivel, listos para la página: nivel => [url, volume]. */
+    public static function soundsForJs(array $prefs): array
+    {
+        $out = [];
+        foreach (array_keys(self::LEVELS) as $level) {
+            $out[$level] = ['url' => SoundCatalog::url($prefs["sound_{$level}"]), 'volume' => (int) $prefs["volume_{$level}"]];
+        }
+
+        return $out;
+    }
+
     /** @return list<string> */
     public static function list(array $prefs, string $key): array
     {
@@ -132,11 +175,11 @@ final class UserPreferences
         $v['density'] = $pick($v['density'], self::DENSITIES, 'normal');
         $v['text_size'] = $pick($v['text_size'], self::TEXT_SIZES, 'normal');
         $v['start_page'] = $pick($v['start_page'], self::START_PAGES, 'index.php');
-        $v['notify_sound'] = self::LEGACY_SOUNDS[$v['notify_sound']] ?? $v['notify_sound'];
-        if (!SoundCatalog::isValid($v['notify_sound'])) {
-            $v['notify_sound'] = SoundCatalog::DEFAULT;
+        foreach (array_keys(self::LEVELS) as $level) {
+            $sound = self::LEGACY_SOUNDS[$v["sound_{$level}"]] ?? $v["sound_{$level}"];
+            $v["sound_{$level}"] = SoundCatalog::isValid($sound) ? $sound : self::DEFAULTS["sound_{$level}"];
+            $v["volume_{$level}"] = (string) max(0, min(100, (int) $v["volume_{$level}"]));
         }
-        $v['notify_volume'] = (string) max(0, min(100, (int) $v['notify_volume']));
         foreach (['reduce_motion', 'auto_hide_alerts', 'notify_desktop'] as $flag) {
             $v[$flag] = $v[$flag] === '1' ? '1' : '0';
         }
