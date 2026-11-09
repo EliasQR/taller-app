@@ -18,7 +18,8 @@ final class Session
         session_name('taller_app_session');
         session_set_cookie_params([
             'lifetime' => 0,
-            'path' => '/',
+            // Solo para esta aplicación, no para los demás proyectos del mismo servidor.
+            'path' => (baseUrl() ?: '') . '/',
             'secure' => $isHttps,
             'httponly' => true,
             'samesite' => 'Lax',

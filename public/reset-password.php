@@ -24,7 +24,7 @@ if ($reset !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             PasswordReset::complete($db, $token, $password);
-            LoginThrottle::clear();
+            LoginThrottle::clear($db, (string) $reset['email']);
             Session::flash('notice', 'Contraseña actualizada. Ya puedes iniciar sesión.');
             header('Location: ' . url('login.php'), true, 303);
             exit;

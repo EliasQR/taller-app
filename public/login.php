@@ -13,18 +13,16 @@ if (Auth::user() !== null) {
 $error = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $database = TallerApp\Database\Connection::get(databaseConfig());
+    $email = is_string($_POST['email'] ?? null) ? $_POST['email'] : '';
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+
     if (!Session::verifyCsrf($_POST['csrf_token'] ?? null)) {
         $error = 'No se ha podido procesar la solicitud.';
-    } elseif (LoginThrottle::isBlocked()) {
-        $error = 'No se ha podido iniciar sesión. Inténtalo más tarde.';
-    } elseif (
-        !Auth::attempt(
-            TallerApp\Database\Connection::get(databaseConfig()),
-            (string) ($_POST['email'] ?? ''),
-            (string) ($_POST['password'] ?? '')
-        )
-    ) {
-        LoginThrottle::recordFailure();
+    } elseif (LoginThrottle::isBlocked($database, $email)) {
+        $error = 'Demasiados intentos fallidos. Espera 15 minutos o usa «¿Olvidaste tu contraseña?».';
+    } elseif (!Auth::attempt($database, $email, $password)) {
+        LoginThrottle::recordFailure($database, $email);
         $error = 'Email o contraseña incorrectos.';
     } else {
         header('Location: ' . TallerApp\Users\UserPreferences::startUrl((int) Auth::user()['id']));

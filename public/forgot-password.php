@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 
-use TallerApp\Auth\{Auth, PasswordReset, Session};
+use TallerApp\Auth\{Auth, LoginThrottle, PasswordReset, Session};
 use TallerApp\Database\Connection;
 
 if (Auth::user() !== null) {
@@ -16,13 +16,16 @@ $sent = false;
 $link = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = (string) ($_POST['email'] ?? '');
+    $email = is_string($_POST['email'] ?? null) ? $_POST['email'] : '';
 
     if (!Session::verifyCsrf($_POST['csrf_token'] ?? null)) {
         $error = 'No se ha podido procesar la solicitud. Recarga la página e inténtalo de nuevo.';
     } elseif (!filter_var(trim($email), FILTER_VALIDATE_EMAIL)) {
         $error = 'Escribe un email válido.';
+    } elseif (!LoginThrottle::resetAllowed(Connection::get(databaseConfig()))) {
+        $error = 'Demasiadas solicitudes seguidas. Espera 15 minutos e inténtalo de nuevo.';
     } else {
+        LoginThrottle::recordReset(Connection::get(databaseConfig()));
         $token = PasswordReset::request(Connection::get(databaseConfig()), $email);
         $sent = true;
         if ($token !== null && PasswordReset::canShowLinkOnScreen()) {

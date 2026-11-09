@@ -15,9 +15,9 @@ final class Page
      * Exige sesión iniciada (y el rol indicado, si se pasa) y devuelve la conexión y el usuario.
      * @return array{0: PDO, 1: array}
      */
-    public static function boot(?string $requiredRole = null): array
+    public static function boot(?string $requiredRole = null, bool $touch = true): array
     {
-        $user = Auth::requireAuthenticated();
+        $user = Auth::requireAuthenticated($touch);
         if ($requiredRole !== null && !in_array($requiredRole, $user['roles'], true)) {
             http_response_code(403);
             exit('No tienes permiso para ver esta página.');

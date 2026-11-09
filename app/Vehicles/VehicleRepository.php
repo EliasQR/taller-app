@@ -79,7 +79,7 @@ final class VehicleRepository
             'current_mileage' => $in->int('current_mileage', 'El kilometraje', false, 0, 9999999),
             'fuel_type' => $in->str('fuel_type', 'El combustible', false, 50),
             'engine_displacement_cc' => $in->int('engine_displacement_cc', 'La cilindrada', false, 0, 20000),
-            'power_kw' => $in->decimal('power_kw', 'La potencia'),
+            'power_kw' => $in->decimal('power_kw', 'La potencia', false, 0.0, 99999.0),
             'engine_code' => $in->str('engine_code', 'El código de motor', false, 100),
             'color' => $in->str('color', 'El color', false, 50),
             'notes' => $in->str('notes', 'Las notas', false, 5000),

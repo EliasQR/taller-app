@@ -38,7 +38,7 @@ if (Page::isPost()) {
                 break;
             case 'add_task':
                 $description = $in->str('task_description', 'La descripción', true, 1000);
-                $hours = $in->decimal('task_hours', 'Las horas', true);
+                $hours = $in->decimal('task_hours', 'Las horas', true, 0.0, 999999.0);
                 $rate = $in->decimal('task_rate', 'El precio por hora') ?? Settings::float('default_hourly_rate', 0);
                 $in->check();
                 WorkOrderService::addTask($db, $order, $description, $hours, $rate, $user['id']);

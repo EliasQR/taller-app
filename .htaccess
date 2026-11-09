@@ -1,0 +1,27 @@
+# Seguridad del proyecto en Apache (XAMPP o hosting).
+
+# Sin listados de carpetas.
+Options -Indexes
+
+# Nada que empiece por punto (.git, .env, .gitignore…) es accesible desde el navegador.
+RedirectMatch 404 /\.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Documentación, datos y configuración tampoco.
+<FilesMatch "\.(md|sql|ini|log|lock|example|dist|bak|sh)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    # No revelar la versión de PHP.
+    Header always unset X-Powered-By
+    # Las páginas PHP ya envían sus cabeceras de seguridad (app/bootstrap.php);
+    # aquí se añaden solo a los archivos estáticos para no duplicarlas.
+    <FilesMatch "\.(css|js|wav|mp3|svg|png|jpe?g|gif|webp|ico|woff2?)$">
+        Header always set X-Content-Type-Options "nosniff"
+        Header always set X-Frame-Options "DENY"
+        Header always set Referrer-Policy "same-origin"
+    </FilesMatch>
+</IfModule>

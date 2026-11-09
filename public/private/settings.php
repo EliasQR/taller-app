@@ -92,7 +92,7 @@ if (Page::isPost()) {
                     $values[$key] = (string) $in->str($key, Settings::KEYS[$key], $key === 'workshop_name', $key === 'invoice_footer' ? 2000 : 255);
                 }
                 foreach (['default_vat_rate', 'default_hourly_rate'] as $key) {
-                    $number = $in->decimal($key, Settings::KEYS[$key], true);
+                    $number = $in->decimal($key, Settings::KEYS[$key], true, 0.0, $key === 'default_vat_rate' ? 100.0 : 999999.0);
                     $values[$key] = $number === null ? '' : number_format($number, 2, '.', '');
                 }
                 $values['quote_valid_days'] = (string) $in->int('quote_valid_days', Settings::KEYS['quote_valid_days'], true, 1, 365);

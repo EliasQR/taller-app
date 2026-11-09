@@ -33,7 +33,7 @@ final class Auth
             'email' => $user['email'],
             'roles' => $roles,
         ];
-        LoginThrottle::clear();
+        LoginThrottle::clear($database, (string) $user['email']);
         ActivityLogger::log($database, (int) $user['id'], 'login_success', 'user', (int) $user['id']);
 
         return true;
@@ -53,12 +53,31 @@ final class Auth
         return in_array($role, self::user()['roles'] ?? [], true);
     }
 
-    public static function requireAuthenticated(): array
+    /** Minutos sin actividad tras los que hay que volver a iniciar sesión. */
+    public const IDLE_MINUTES = 120;
+
+    /**
+     * @param bool $touch false para peticiones automáticas (la campana), que no deben
+     *                    mantener viva una sesión que nadie está usando.
+     */
+    public static function requireAuthenticated(bool $touch = true): array
     {
         $user = self::user();
         if ($user === null) {
             header('Location: ' . url('login.php'), true, 302);
             exit;
+        }
+
+        $last = (int) ($_SESSION['last_activity'] ?? time());
+        if (time() - $last > self::IDLE_MINUTES * 60) {
+            $_SESSION = [];
+            session_regenerate_id(true);
+            Session::flash('notice', 'Tu sesión se cerró tras ' . (self::IDLE_MINUTES / 60) . ' horas sin actividad. Vuelve a entrar.');
+            header('Location: ' . url('login.php'), true, 302);
+            exit;
+        }
+        if ($touch || !isset($_SESSION['last_activity'])) {
+            $_SESSION['last_activity'] = time();
         }
 
         // En cada petición se comprueba que la cuenta sigue activa y se refrescan nombre y roles,
@@ -90,7 +109,7 @@ final class Auth
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $parameters = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $parameters['path'], $parameters['domain'], (bool) $parameters['secure'], (bool) $parameters['httponly']);
+            setcookie(session_name(), '', ['expires' => time() - 42000, 'path' => $parameters['path'], 'domain' => $parameters['domain'], 'secure' => (bool) $parameters['secure'], 'httponly' => true, 'samesite' => 'Lax']);
         }
         session_destroy();
     }
