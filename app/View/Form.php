@@ -22,9 +22,17 @@ final class Form
         if (!$errors) {
             return '';
         }
-        $general = $errors[''] ?? 'Revisa los campos marcados.';
+        // Se listan todos los mensajes: algunos errores (p. ej. stock insuficiente) no tienen un campo visible al lado.
+        $messages = array_values(array_unique($errors));
+        if (count($messages) === 1) {
+            return '<div class="alert alert-error" role="alert">' . e($messages[0]) . '</div>';
+        }
+        $items = '';
+        foreach ($messages as $message) {
+            $items .= '<li>' . e($message) . '</li>';
+        }
 
-        return '<div class="alert alert-error" role="alert">' . e($general) . '</div>';
+        return '<div class="alert alert-error" role="alert">Revisa estos puntos:<ul style="margin:6px 0 0;padding-left:20px">' . $items . '</ul></div>';
     }
 
     /** @param array<string,string|int|float|bool|null> $attrs */

@@ -44,8 +44,9 @@ final class WorkOrderRepository
             $params['vehicle_id'] = $filters['vehicle_id'];
         }
         if (!empty($filters['q'])) {
-            $where[] = "(w.work_order_number LIKE :q OR REPLACE(v.registration_plate, '-', '') LIKE :plate
-                         OR CONCAT_WS(' ', c.first_name, c.last_name, c.phone, v.make, v.model, w.customer_reason) LIKE :q)";
+            // Con prepares nativos cada marcador solo puede aparecer una vez.
+            $where[] = "(REPLACE(v.registration_plate, '-', '') LIKE :plate
+                         OR CONCAT_WS(' ', w.work_order_number, c.first_name, c.last_name, c.phone, v.make, v.model, w.customer_reason) LIKE :q)";
             $params['q'] = '%' . $filters['q'] . '%';
             $params['plate'] = '%' . str_replace(['-', ' '], '', $filters['q']) . '%';
         }
