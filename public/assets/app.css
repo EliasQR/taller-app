@@ -3,32 +3,39 @@
    Todos los colores salen de variables: así funcionan el tema claro/oscuro
    y los colores personalizados de cada usuario (atributos data-* en <html>).
 ========================= */
+/* Estilo «Banco de trabajo»: asfalto (menú), hormigón (fondo) y naranja de seguridad (acciones). */
 :root {
-    --nav: #172033;
-    --nav-hover: #283653;
-    --nav-line: #26324a;
-    --accent: #346af0;
-    --accent-hover: #285bd8;
-    --bg: #f4f6fa;
+    --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --nav: #15171A;
+    --nav-hover: #2B2F35;
+    --nav-line: #262A30;
+    --ink-card: #1A1D21;
+    --accent: #C2410C;
+    --accent-hover: #9A3412;
+    --bg: #ECEDE8;
     --card: #fff;
-    --surface-2: #fafbfd;
-    --hover: #f5f7fb;
-    --text: #162033;
-    --muted: #68738a;
-    --line: #e7eaf0;
+    --surface-2: #F6F7F4;
+    --hover: #F1F2EE;
+    --text: #1A1D21;
+    --muted: #5E656D;
+    --line: #DADCD5;
     --input-bg: #fff;
-    --input-line: #d5dbe5;
-    --neutral-bg: #edf1fa;
-    --neutral: #30466e;
-    --ok: #1f8a4c;
-    --ok-bg: #e5f5ec;
-    --warn: #9a6200;
-    --warn-bg: #fdf3dc;
-    --bad: #c0362c;
-    --bad-bg: #fbe7e5;
+    --input-line: #D4D6CF;
+    --neutral-bg: #E2E6EA;
+    --neutral: #475569;
+    --info: #1F5FA8;
+    --info-bg: #E3ECF8;
+    --ok: #1D7A45;
+    --ok-bg: #DFF2E6;
+    --warn: #8A5A00;
+    --warn-bg: #FBEFD2;
+    --bad: #B42318;
+    --bad-bg: #FDECEC;
     --purple: #6b3fc8;
     --purple-bg: #efe8fd;
-    --radius: 12px;
+    --radius: 14px;
     --pad: 18px;
     --cell: 10px 12px;
     --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--card));
@@ -37,31 +44,32 @@
 
 /* Tema oscuro (elegido, o automático cuando el sistema está en oscuro) */
 :root[data-theme="dark"] {
-    --nav: #0d121c; --nav-hover: #1c2638; --nav-line: #1e2839;
-    --bg: #111722; --card: #19212f; --surface-2: #1d2636; --hover: #212b3d;
-    --text: #e4e9f2; --muted: #93a0b5; --line: #2a3447;
-    --input-bg: #141b27; --input-line: #33405a;
-    --neutral-bg: #253048; --neutral: #b8c6e3;
+    --nav: #0B0C0E; --nav-hover: #22252A; --nav-line: #1E2125; --ink-card: #0B0C0E;
+    --bg: #121417; --card: #1A1D21; --surface-2: #202328; --hover: #24282E;
+    --text: #E8EAE6; --muted: #9AA1A9; --line: #2C3036;
+    --input-bg: #15181B; --input-line: #3A3F46;
+    --neutral-bg: #2A2E34; --neutral: #C7CCD2; --info: #7FB0EE; --info-bg: #18283D;
     --ok: #5fcf8f; --ok-bg: #16301f; --warn: #e8b04b; --warn-bg: #352812;
     --bad: #f07d72; --bad-bg: #3a1c1a; --purple: #b39af0; --purple-bg: #2a2142;
     color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
     :root[data-theme="auto"] {
-        --nav: #0d121c; --nav-hover: #1c2638; --nav-line: #1e2839;
-        --bg: #111722; --card: #19212f; --surface-2: #1d2636; --hover: #212b3d;
-        --text: #e4e9f2; --muted: #93a0b5; --line: #2a3447;
-        --input-bg: #141b27; --input-line: #33405a;
-        --neutral-bg: #253048; --neutral: #b8c6e3;
+        --nav: #0B0C0E; --nav-hover: #22252A; --nav-line: #1E2125; --ink-card: #0B0C0E;
+        --bg: #121417; --card: #1A1D21; --surface-2: #202328; --hover: #24282E;
+        --text: #E8EAE6; --muted: #9AA1A9; --line: #2C3036;
+        --input-bg: #15181B; --input-line: #3A3F46;
+        --neutral-bg: #2A2E34; --neutral: #C7CCD2; --info: #7FB0EE; --info-bg: #18283D;
         --ok: #5fcf8f; --ok-bg: #16301f; --warn: #e8b04b; --warn-bg: #352812;
         --bad: #f07d72; --bad-bg: #3a1c1a; --purple: #b39af0; --purple-bg: #2a2142;
         color-scheme: dark;
     }
 }
 
-/* Color principal */
+/* Color principal (el naranja de seguridad es el predeterminado) */
+:root[data-accent="blue"] { --accent: #2D5FD8; --accent-hover: #2149B0; }
 :root[data-accent="green"] { --accent: #1f8a4c; --accent-hover: #18733f; }
-:root[data-accent="orange"] { --accent: #d4500f; --accent-hover: #b6430b; }
+:root[data-accent="orange"] { --accent: #C2410C; --accent-hover: #9A3412; }
 :root[data-accent="purple"] { --accent: #6b3fc8; --accent-hover: #5a33ad; }
 :root[data-accent="red"] { --accent: #c0362c; --accent-hover: #a42c23; }
 :root[data-accent="teal"] { --accent: #0f8a8a; --accent-hover: #0b7373; }
@@ -72,7 +80,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+body { margin: 0; font: 15.5px/1.45 var(--font-body); background: var(--bg); color: var(--text); }
 :root[data-text="large"] body { font-size: 16.5px; }
 :root[data-text="large"] .content { zoom: 1.08; }
 a { color: var(--accent); }
@@ -210,7 +218,7 @@ input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--accen
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
 .form-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.field label { font-size: 13px; font-weight: 600; }
+.field label:not(.check) { font-size: 13px; font-weight: 600; }
 .field-wide { grid-column: 1 / -1; }
 .field-error { color: var(--bad); font-size: 13px; }
 .hint { color: var(--muted); font-size: 12px; }
@@ -220,7 +228,7 @@ input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--accen
 fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 0; }
 legend { padding: 0 6px; font-weight: 600; font-size: 13px; color: var(--muted); }
 .inline-form { display: grid; grid-template-columns: minmax(0, 3fr) repeat(2, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-top: 12px; }
-.inline-form .field label { font-size: 12px; }
+.inline-form .field label:not(.check) { font-size: 12px; }
 
 /* Selectores visuales de Configuración */
 .option-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -312,3 +320,83 @@ button:disabled, input:disabled, select:disabled { opacity: .5; cursor: not-allo
     .content { padding: 0; zoom: 1; }
     .doc { border: 0; padding: 0; max-width: none; }
 }
+
+/* =========================
+   ESTILO «BANCO DE TRABAJO»
+   Rótulos de taller (Barlow Condensed), cifras de cuentakilómetros (JetBrains Mono)
+   y la matrícula con banda azul europea. Solo cambia el aspecto: la estructura es la misma.
+========================= */
+
+/* Títulos y rótulos */
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: .01em; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 21px; text-transform: uppercase; letter-spacing: .04em; }
+h3, th, .facts dt, legend, .bell-panel h4, .field label:not(.check) {
+    font-family: var(--font-display); font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+}
+h3 { font-size: 13px; }
+th { font-size: 13px; }
+.field label:not(.check) { font-size: 13.5px; }
+.page-head p { font-size: 14px; }
+
+/* Cifras */
+.metric, td.num, .totals div, .bell-count, .bar-row .num { font-family: var(--font-mono); }
+.metric { font-weight: 700; font-size: 34px; letter-spacing: -.01em; }
+.totals .grand { font-size: 22px; border-top: 2px solid var(--text); }
+
+/* Marca del menú con el icono de llave */
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 22px; letter-spacing: .04em; text-transform: uppercase; line-height: 1.05; }
+.brand::before {
+    content: ""; flex: none; width: 38px; height: 38px; border-radius: 9px;
+    background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z'/%3E%3C/svg%3E") center / 21px no-repeat;
+}
+.side-nav a, .nav-group summary { color: #C9CDD3; }
+.nav-group summary span { font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; }
+.side-nav a.active { box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* Cabecera sobre el hormigón */
+header { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px); }
+.bell > summary, header .btn-ghost { border: 1px solid var(--input-line); background: var(--card); }
+
+/* Tarjetas de indicadores: la primera en negro, las demás con franja de color */
+.grid > .card { border-radius: var(--radius); }
+.grid > .card > .muted:first-child { font-family: var(--font-display); font-weight: 600; font-size: 13.5px; letter-spacing: .12em; text-transform: uppercase; }
+.grid > .card:first-child { background: var(--ink-card); border-color: var(--ink-card); color: #fff; }
+.grid > .card:first-child .muted { color: #A9AFB7; }
+.grid > .card:first-child .metric { color: #fff; }
+.grid > .card:nth-child(2) { border-top: 4px solid var(--ok); }
+.grid > .card:nth-child(3) { border-top: 4px solid var(--info); }
+.grid > .card:nth-child(4) { border-top: 4px solid var(--accent); }
+
+/* Botones y campos */
+button, .btn { border-radius: 10px; min-height: 42px; padding: 0 16px; font-family: var(--font-body); font-size: 15px; }
+.btn-sm { min-height: 32px; padding: 0 10px; font-size: 13.5px; border-radius: 8px; }
+input, select, textarea { border-radius: 9px; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]), select { min-height: 42px; }
+:root[data-density="compact"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select) { min-height: 34px; }
+.chip { font-weight: 600; }
+
+/* Estados de las órdenes, como en la guía */
+.badge.in_repair, .badge.testing, .badge.diagnosis, .badge.confirmed, .badge.sent { background: var(--info-bg); color: var(--info); }
+.badge.finished, .badge.paid, .badge.accepted { background: var(--ok); color: #fff; }
+:root[data-theme="dark"] .badge.finished, :root[data-theme="dark"] .badge.paid, :root[data-theme="dark"] .badge.accepted { color: #0B0C0E; }
+.badge.arrived { background: var(--purple-bg); color: var(--purple); }
+
+/* Matrícula española con banda azul europea y la «E» */
+.plate {
+    display: inline-flex; align-items: center; gap: 7px; padding: 0 8px 0 0; overflow: hidden;
+    font: 700 13.5px/1 var(--font-mono); letter-spacing: .06em; background: #fff; color: #111;
+    border: 2px solid #1A1D21; border-radius: 5px; vertical-align: middle;
+}
+.plate::before {
+    content: "E"; align-self: stretch; display: flex; align-items: flex-end; justify-content: center;
+    min-width: 16px; padding: 12px 3px 2px; box-sizing: border-box;
+    font: 700 8.5px/1 var(--font-body); letter-spacing: 0; color: #fff;
+    background: #1F3C99 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='3.6' fill='none' stroke='%23FFCC00' stroke-width='1.6' stroke-dasharray='1 1.25'/%3E%3C/svg%3E") center 2px / 9px no-repeat;
+}
+.plate { min-height: 26px; }
+
+/* Documento imprimible: rótulos también en el papel */
+.doc-head h2 { font-size: 28px; }
+
+/* Números de orden, factura y nombres principales en una sola línea */
+td a strong, td > a:only-child { white-space: nowrap; }

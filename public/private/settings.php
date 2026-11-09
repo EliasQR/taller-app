@@ -157,9 +157,9 @@ echo Form::errorSummary($errors);
         <h3>Tema</h3>
         <p class="muted">Los cambios se ven al momento; pulsa «Guardar» para conservarlos.</p>
         <div class="option-cards">
-            <?= $card('theme', 'light', $prefs['theme'] === 'light', '<div class="theme-preview"><i style="background:#172033"></i><i style="background:#f4f6fa"></i></div><strong>Claro</strong>') ?>
-            <?= $card('theme', 'dark', $prefs['theme'] === 'dark', '<div class="theme-preview"><i style="background:#0d121c"></i><i style="background:#19212f"></i></div><strong>Oscuro</strong>') ?>
-            <?= $card('theme', 'auto', $prefs['theme'] === 'auto', '<div class="theme-preview"><i style="background:#172033"></i><i style="background:linear-gradient(135deg,#f4f6fa 50%,#19212f 50%)"></i></div><strong>Automático</strong><span class="hint">Igual que Windows</span>') ?>
+            <?= $card('theme', 'light', $prefs['theme'] === 'light', '<div class="theme-preview"><i style="background:#15171A"></i><i style="background:#ECEDE8"></i></div><strong>Claro</strong>') ?>
+            <?= $card('theme', 'dark', $prefs['theme'] === 'dark', '<div class="theme-preview"><i style="background:#0B0C0E"></i><i style="background:#1A1D21"></i></div><strong>Oscuro</strong>') ?>
+            <?= $card('theme', 'auto', $prefs['theme'] === 'auto', '<div class="theme-preview"><i style="background:#15171A"></i><i style="background:linear-gradient(135deg,#ECEDE8 50%,#1A1D21 50%)"></i></div><strong>Automático</strong><span class="hint">Igual que Windows</span>') ?>
         </div>
     </div>
     <div class="settings-section">

@@ -15,9 +15,9 @@ final class UserPreferences
 
     /** código => [nombre, color] */
     public const ACCENTS = [
-        'blue' => ['Azul', '#346af0'],
+        'orange' => ['Naranja seguridad', '#C2410C'],
+        'blue' => ['Azul', '#2D5FD8'],
         'green' => ['Verde', '#1f8a4c'],
-        'orange' => ['Naranja', '#d4500f'],
         'purple' => ['Morado', '#6b3fc8'],
         'red' => ['Rojo', '#c0362c'],
         'teal' => ['Turquesa', '#0f8a8a'],
@@ -62,7 +62,7 @@ final class UserPreferences
 
     public const DEFAULTS = [
         'theme' => 'light',
-        'accent' => 'blue',
+        'accent' => 'orange',
         'density' => 'normal',
         'text_size' => 'normal',
         'reduce_motion' => '0',
@@ -171,7 +171,7 @@ final class UserPreferences
     {
         $pick = static fn (string $value, array $allowed, string $default) => array_key_exists($value, $allowed) ? $value : $default;
         $v['theme'] = $pick($v['theme'], self::THEMES, 'light');
-        $v['accent'] = $pick($v['accent'], self::ACCENTS, 'blue');
+        $v['accent'] = $pick($v['accent'], self::ACCENTS, 'orange');
         $v['density'] = $pick($v['density'], self::DENSITIES, 'normal');
         $v['text_size'] = $pick($v['text_size'], self::TEXT_SIZES, 'normal');
         $v['start_page'] = $pick($v['start_page'], self::START_PAGES, 'index.php');
