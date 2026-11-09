@@ -61,6 +61,22 @@ final class Auth
             exit;
         }
 
+        // En cada petición se comprueba que la cuenta sigue activa y se refrescan nombre y roles,
+        // así un usuario desactivado o borrado queda fuera al momento y los cambios de rol se aplican ya.
+        $database = \TallerApp\Database\Connection::get(databaseConfig());
+        $statement = $database->prepare('SELECT name, surname, email FROM users WHERE id = ? AND is_active = 1');
+        $statement->execute([$user['id']]);
+        $fresh = $statement->fetch();
+        if (!$fresh) {
+            $_SESSION = [];
+            session_regenerate_id(true);
+            Session::flash('notice', 'Tu cuenta ya no está activa. Contacta con el administrador.');
+            header('Location: ' . url('login.php'), true, 302);
+            exit;
+        }
+        $user = array_merge($user, $fresh, ['roles' => self::rolesFor($database, (int) $user['id'])]);
+        $_SESSION['user'] = $user;
+
         return $user;
     }
 

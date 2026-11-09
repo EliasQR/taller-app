@@ -6,7 +6,7 @@ require_once dirname(__DIR__) . '/app/bootstrap.php';
 use TallerApp\Auth\{Auth, LoginThrottle, Session};
 
 if (Auth::user() !== null) {
-    header('Location: ' . url('private/index.php'));
+    header('Location: ' . TallerApp\Users\UserPreferences::startUrl((int) Auth::user()['id']));
     exit;
 }
 
@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         LoginThrottle::recordFailure();
         $error = 'Email o contraseña incorrectos.';
     } else {
-        header('Location: ' . url('private/index.php'));
+        header('Location: ' . TallerApp\Users\UserPreferences::startUrl((int) Auth::user()['id']));
         exit;
     }
 }

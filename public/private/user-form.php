@@ -32,7 +32,7 @@ if (Page::isPost()) {
         $in->check();
         UserRepository::save($db, $id, $data, $password === '' ? null : $password, $user['id']);
         Page::flash('notice', $id ? 'Usuario actualizado.' : 'Usuario creado. Ya puede iniciar sesión con su email.');
-        redirect('private/settings.php');
+        redirect('private/settings.php', ['tab' => 'usuarios']);
     } catch (ValidationException $e) {
         $errors = $e->errors;
     }
@@ -54,7 +54,7 @@ echo Form::errorSummary($errors);
         <?= Form::checkbox('is_active', 'Cuenta activa (puede iniciar sesión)', (bool) ($values['is_active'] ?? false), $errors) ?>
     </div>
     <div class="form-actions">
-        <a class="btn btn-ghost" href="<?= e(url('private/settings.php')) ?>">Cancelar</a>
+        <a class="btn btn-ghost" href="<?= e(url('private/settings.php', ['tab' => 'usuarios'])) ?>">Cancelar</a>
         <button class="btn btn-primary">Guardar</button>
     </div>
 </form>

@@ -6,57 +6,275 @@ use TallerApp\Auth\PasswordPolicy;
 use TallerApp\Http\Page;
 use TallerApp\Settings\Settings;
 use TallerApp\Support\{Input, ValidationException};
-use TallerApp\Users\UserRepository;
+use TallerApp\Users\{UserPreferences, UserRepository};
 use TallerApp\View\{Form, Layout};
 
 [$db, $user] = Page::boot();
 $isAdmin = Page::isAdmin($user);
+
+$tabs = ['perfil' => 'Mi perfil', 'apariencia' => 'Apariencia', 'avisos' => 'Avisos', 'menu' => 'Menú y accesos'];
+if ($isAdmin) {
+    $tabs += ['taller' => 'Datos del taller', 'usuarios' => 'Usuarios'];
+}
+$tab = (string) ($_GET['tab'] ?? 'perfil');
+if (!isset($tabs[$tab])) {
+    $tab = 'perfil';
+}
 $errors = [];
 $action = (string) ($_POST['action'] ?? '');
+$prefs = UserPreferences::forUser($user['id']);
 
 if (Page::isPost()) {
     try {
-        if ($action === 'password') {
-            UserRepository::changeOwnPassword(
-                $db, $user['id'],
-                (string) ($_POST['current_password'] ?? ''),
-                (string) ($_POST['new_password'] ?? ''),
-                (string) ($_POST['new_password_confirm'] ?? '')
-            );
-            Page::flash('notice', 'Contraseña cambiada.');
-        } elseif ($action === 'workshop' && $isAdmin) {
-            $in = Input::post();
-            $values = [];
-            foreach (array_keys(Settings::KEYS) as $key) {
-                $values[$key] = (string) $in->str($key, Settings::KEYS[$key], $key === 'workshop_name', $key === 'invoice_footer' ? 2000 : 255);
-            }
-            foreach (['default_vat_rate', 'default_hourly_rate'] as $key) {
-                $number = $in->decimal($key, Settings::KEYS[$key], true);
-                $values[$key] = $number === null ? '' : number_format($number, 2, '.', '');
-            }
-            $days = $in->int('quote_valid_days', Settings::KEYS['quote_valid_days'], true, 1, 365);
-            $values['quote_valid_days'] = (string) $days;
-            $in->check();
-            Settings::save($db, $values);
-            Page::flash('notice', 'Configuración guardada.');
+        $in = Input::post();
+        switch ($action) {
+            case 'profile':
+                $name = $in->str('name', 'El nombre', true, 100);
+                $surname = $in->str('surname', 'Los apellidos', false, 150);
+                $email = $in->email('email', 'El email', true);
+                $in->check();
+                UserRepository::updateProfile($db, $user['id'], $name, $surname, $email);
+                Page::flash('notice', 'Perfil guardado.');
+                break;
+            case 'password':
+                UserRepository::changeOwnPassword(
+                    $db, $user['id'],
+                    (string) ($_POST['current_password'] ?? ''),
+                    (string) ($_POST['new_password'] ?? ''),
+                    (string) ($_POST['new_password_confirm'] ?? '')
+                );
+                Page::flash('notice', 'Contraseña cambiada.');
+                break;
+            case 'appearance':
+                UserPreferences::save($db, $user['id'], [
+                    'theme' => (string) ($_POST['theme'] ?? ''),
+                    'accent' => (string) ($_POST['accent'] ?? ''),
+                    'density' => (string) ($_POST['density'] ?? ''),
+                    'text_size' => (string) ($_POST['text_size'] ?? ''),
+                    'reduce_motion' => $in->bool('reduce_motion') ? '1' : '0',
+                ]);
+                Page::flash('notice', 'Apariencia guardada.');
+                break;
+            case 'notifications':
+                UserPreferences::save($db, $user['id'], [
+                    'notify_types' => implode(',', array_map('strval', (array) ($_POST['notify_types'] ?? []))),
+                    'notify_sound' => (string) ($_POST['notify_sound'] ?? ''),
+                    'notify_desktop' => $in->bool('notify_desktop') ? '1' : '0',
+                    'notify_interval' => (string) ($_POST['notify_interval'] ?? '2'),
+                    'auto_hide_alerts' => $in->bool('auto_hide_alerts') ? '1' : '0',
+                ]);
+                Page::flash('notice', 'Avisos guardados.');
+                break;
+            case 'menu':
+                $visible = array_map('strval', (array) ($_POST['visible_menu'] ?? []));
+                $hidden = array_diff(array_keys(Layout::hideableMenuItems()), $visible);
+                UserPreferences::save($db, $user['id'], [
+                    'start_page' => (string) ($_POST['start_page'] ?? ''),
+                    'hidden_menu' => implode(',', $hidden),
+                ]);
+                Page::flash('notice', 'Menú guardado.');
+                break;
+            case 'reset_prefs':
+                UserPreferences::reset($db, $user['id']);
+                Page::flash('notice', 'Se han restaurado tus preferencias por defecto.');
+                break;
+            case 'workshop':
+                if (!$isAdmin) {
+                    break;
+                }
+                $values = [];
+                foreach (array_keys(Settings::KEYS) as $key) {
+                    $values[$key] = (string) $in->str($key, Settings::KEYS[$key], $key === 'workshop_name', $key === 'invoice_footer' ? 2000 : 255);
+                }
+                foreach (['default_vat_rate', 'default_hourly_rate'] as $key) {
+                    $number = $in->decimal($key, Settings::KEYS[$key], true);
+                    $values[$key] = $number === null ? '' : number_format($number, 2, '.', '');
+                }
+                $values['quote_valid_days'] = (string) $in->int('quote_valid_days', Settings::KEYS['quote_valid_days'], true, 1, 365);
+                $in->check();
+                Settings::save($db, $values);
+                Page::flash('notice', 'Datos del taller guardados.');
+                break;
         }
-        redirect('private/settings.php');
+        redirect('private/settings.php', ['tab' => $tab]);
     } catch (ValidationException $e) {
         $errors = $e->errors;
     }
 }
 
-$settings = $action === 'workshop' ? $_POST : Settings::all();
-$users = $isAdmin ? UserRepository::all($db) : [];
+$card = static fn (string $name, string $value, bool $checked, string $content) =>
+    '<label class="option-card"><input type="radio" name="' . e($name) . '" value="' . e($value) . '"' . ($checked ? ' checked' : '') . '>' . $content . '</label>';
 
 Layout::start('Configuración', $user, 'settings.php');
 Layout::heading('Configuración');
+echo '<div class="chips" style="margin-bottom:18px" role="navigation" aria-label="Apartados de configuración">';
+foreach ($tabs as $key => $label) {
+    echo '<a class="chip' . ($key === $tab ? ' active' : '') . '" href="' . e(url('private/settings.php', ['tab' => $key])) . '">' . e($label) . '</a>';
+}
+echo '</div>';
 echo Form::errorSummary($errors);
 ?>
-<?php if ($isAdmin): ?>
+
+<?php if ($tab === 'perfil'): ?>
 <section class="panel">
-    <h2>Datos del taller</h2>
-    <p class="muted small">Aparecen en presupuestos y facturas.</p>
+    <div class="settings-section">
+        <h3>Mis datos</h3>
+        <p class="muted">Tu nombre aparece arriba a la derecha y en las órdenes que te asignan. Con el email inicias sesión.</p>
+        <form method="post">
+            <?= Form::csrf() ?><input type="hidden" name="action" value="profile">
+            <div class="form-grid cols-3">
+                <?= Form::input('name', 'Nombre *', $action === 'profile' ? ($_POST['name'] ?? '') : $user['name'], $errors, ['required' => true, 'maxlength' => 100]) ?>
+                <?= Form::input('surname', 'Apellidos', $action === 'profile' ? ($_POST['surname'] ?? '') : ($user['surname'] ?? ''), $errors, ['maxlength' => 150]) ?>
+                <?= Form::input('email', 'Email *', $action === 'profile' ? ($_POST['email'] ?? '') : ($user['email'] ?? ''), $errors, ['type' => 'email', 'required' => true]) ?>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary">Guardar perfil</button></div>
+        </form>
+    </div>
+    <div class="settings-section">
+        <h3>Contraseña</h3>
+        <p class="muted"><?= e(PasswordPolicy::DESCRIPTION) ?></p>
+        <form method="post" autocomplete="off">
+            <?= Form::csrf() ?><input type="hidden" name="action" value="password">
+            <div class="form-grid cols-3">
+                <?= Form::input('current_password', 'Contraseña actual', '', $errors, ['type' => 'password', 'required' => true, 'autocomplete' => 'current-password']) ?>
+                <?= Form::input('new_password', 'Contraseña nueva', '', $errors, ['type' => 'password', 'required' => true, 'autocomplete' => 'new-password']) ?>
+                <?= Form::input('new_password_confirm', 'Repite la nueva', '', $errors, ['type' => 'password', 'required' => true, 'autocomplete' => 'new-password']) ?>
+            </div>
+            <div class="form-actions"><button class="btn btn-secondary">Cambiar contraseña</button></div>
+        </form>
+    </div>
+</section>
+
+<?php elseif ($tab === 'apariencia'): ?>
+<form method="post" class="panel" id="appearance-form">
+    <?= Form::csrf() ?><input type="hidden" name="action" value="appearance">
+    <div class="settings-section">
+        <h3>Tema</h3>
+        <p class="muted">Los cambios se ven al momento; pulsa «Guardar» para conservarlos.</p>
+        <div class="option-cards">
+            <?= $card('theme', 'light', $prefs['theme'] === 'light', '<div class="theme-preview"><i style="background:#172033"></i><i style="background:#f4f6fa"></i></div><strong>Claro</strong>') ?>
+            <?= $card('theme', 'dark', $prefs['theme'] === 'dark', '<div class="theme-preview"><i style="background:#0d121c"></i><i style="background:#19212f"></i></div><strong>Oscuro</strong>') ?>
+            <?= $card('theme', 'auto', $prefs['theme'] === 'auto', '<div class="theme-preview"><i style="background:#172033"></i><i style="background:linear-gradient(135deg,#f4f6fa 50%,#19212f 50%)"></i></div><strong>Automático</strong><span class="hint">Igual que Windows</span>') ?>
+        </div>
+    </div>
+    <div class="settings-section">
+        <h3>Color principal</h3>
+        <p class="muted">Botones, enlaces y la página activa del menú.</p>
+        <div class="swatches">
+            <?php foreach (UserPreferences::ACCENTS as $code => [$label, $hex]): ?>
+                <label class="swatch"><input type="radio" name="accent" value="<?= e($code) ?>" <?= $prefs['accent'] === $code ? 'checked' : '' ?>><span style="background:<?= e($hex) ?>"></span><?= e($label) ?></label>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <div class="settings-section">
+        <h3>Lectura</h3>
+        <div class="form-grid">
+            <?= Form::select('density', 'Densidad de tablas y formularios', UserPreferences::DENSITIES, $prefs['density']) ?>
+            <?= Form::select('text_size', 'Tamaño del texto', UserPreferences::TEXT_SIZES, $prefs['text_size']) ?>
+            <?= Form::checkbox('reduce_motion', 'Reducir animaciones', $prefs['reduce_motion'] === '1') ?>
+        </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary">Guardar apariencia</button></div>
+</form>
+<script>
+    // Vista previa al instante: cambia los atributos de <html> mientras eliges.
+    document.getElementById('appearance-form').addEventListener('change', e => {
+        const map = { theme: 'theme', accent: 'accent', density: 'density', text_size: 'text' };
+        const root = document.documentElement;
+        if (map[e.target.name]) root.dataset[map[e.target.name]] = e.target.value;
+        if (e.target.name === 'reduce_motion') {
+            if (e.target.checked) root.dataset.motion = 'reduce'; else delete root.dataset.motion;
+        }
+    });
+</script>
+
+<?php elseif ($tab === 'avisos'): $enabled = UserPreferences::list($prefs, 'notify_types'); ?>
+<form method="post" class="panel">
+    <?= Form::csrf() ?><input type="hidden" name="action" value="notifications">
+    <div class="settings-section">
+        <h3>Qué avisos ver en la campana</h3>
+        <p class="muted">La campana de arriba muestra cuántas cosas tienes pendientes y se actualiza sola.</p>
+        <div class="check-list">
+            <?php foreach (UserPreferences::NOTIFY_TYPES as $code => $label): ?>
+                <label class="check"><input type="checkbox" name="notify_types[]" value="<?= e($code) ?>" <?= in_array($code, $enabled, true) ? 'checked' : '' ?>> <?= e($label) ?></label>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <div class="settings-section">
+        <h3>Efectos cuando llega un aviso nuevo</h3>
+        <p class="muted">La campana se mueve y, si lo activas, suena o aparece una notificación de Windows. Solo funciona con la aplicación abierta en alguna pestaña.</p>
+        <div class="form-grid">
+            <div class="field">
+                <label for="f-notify_sound">Sonido</label>
+                <div style="display:flex;gap:8px">
+                    <select id="f-notify_sound" name="notify_sound">
+                        <?php foreach (UserPreferences::SOUNDS as $code => $label): ?><option value="<?= e($code) ?>" <?= $prefs['notify_sound'] === $code ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+                    </select>
+                    <button type="button" class="btn btn-secondary" onclick="tallerSound(document.getElementById('f-notify_sound').value)">▶ Probar</button>
+                </div>
+            </div>
+            <?= Form::select('notify_interval', 'Comprobar avisos cada', ['1' => '1 minuto', '2' => '2 minutos', '5' => '5 minutos', '10' => '10 minutos', '30' => '30 minutos'], $prefs['notify_interval']) ?>
+            <div class="field field-wide">
+                <label class="check"><input type="checkbox" name="notify_desktop" value="1" <?= $prefs['notify_desktop'] === '1' ? 'checked' : '' ?>> Mostrar notificaciones de Windows</label>
+                <span class="hint" id="perm-state"></span>
+                <div><button type="button" class="btn btn-secondary btn-sm" id="perm-btn" hidden>Permitir notificaciones en este navegador</button></div>
+            </div>
+        </div>
+    </div>
+    <div class="settings-section">
+        <h3>Mensajes de confirmación</h3>
+        <?= Form::checkbox('auto_hide_alerts', 'Ocultar solos los mensajes verdes («Guardado», «Creado»…) a los 5 segundos', $prefs['auto_hide_alerts'] === '1') ?>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary">Guardar avisos</button></div>
+</form>
+<script>
+    (() => {
+        const state = document.getElementById('perm-state');
+        const btn = document.getElementById('perm-btn');
+        function show() {
+            if (!('Notification' in window)) { state.textContent = 'Este navegador no admite notificaciones.'; return; }
+            if (!window.isSecureContext) { state.textContent = 'Solo funcionan abriendo la aplicación desde este PC (localhost) o con HTTPS.'; return; }
+            const p = Notification.permission;
+            state.textContent = p === 'granted' ? 'Permitidas en este navegador.' : p === 'denied' ? 'Bloqueadas: actívalas en los ajustes del navegador (icono del candado).' : 'Este navegador aún no tiene permiso.';
+            btn.hidden = p !== 'default';
+        }
+        btn.addEventListener('click', () => Notification.requestPermission().then(p => {
+            show();
+            if (p === 'granted') new Notification('Notificaciones activadas', { body: 'Así se verán los avisos del taller.' });
+        }));
+        show();
+    })();
+</script>
+
+<?php elseif ($tab === 'menu'): $hidden = UserPreferences::list($prefs, 'hidden_menu'); ?>
+<form method="post" class="panel">
+    <?= Form::csrf() ?><input type="hidden" name="action" value="menu">
+    <div class="settings-section">
+        <h3>Al iniciar sesión, abrir</h3>
+        <div class="form-grid"><?= Form::select('start_page', 'Página de inicio', UserPreferences::START_PAGES, $prefs['start_page']) ?></div>
+    </div>
+    <div class="settings-section">
+        <h3>Secciones visibles en el menú</h3>
+        <p class="muted">Desmarca lo que no uses para tener un menú más limpio. Las secciones ocultas siguen funcionando: se abren desde los enlaces de otras páginas.</p>
+        <div class="check-list">
+            <?php foreach (Layout::hideableMenuItems() as $file => $label): ?>
+                <label class="check"><input type="checkbox" name="visible_menu[]" value="<?= e($file) ?>" <?= in_array($file, $hidden, true) ? '' : 'checked' ?>> <?= e($label) ?></label>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary">Guardar menú</button></div>
+</form>
+<form method="post" class="panel">
+    <?= Form::csrf() ?><input type="hidden" name="action" value="reset_prefs">
+    <div class="panel-head" style="margin:0">
+        <div><h2>Restaurar preferencias</h2><p class="muted small" style="margin:0">Vuelve a la apariencia, avisos y menú por defecto. No afecta a los datos del taller.</p></div>
+        <button class="btn btn-danger" onclick="return confirm('¿Restaurar todas tus preferencias personales?')">Restaurar</button>
+    </div>
+</form>
+
+<?php elseif ($tab === 'taller' && $isAdmin): $settings = $action === 'workshop' ? $_POST : Settings::all(); ?>
+<section class="panel">
+    <p class="muted small" style="margin-top:0">Aparecen en presupuestos y facturas y afectan a todos los usuarios.</p>
     <form method="post">
         <?= Form::csrf() ?><input type="hidden" name="action" value="workshop">
         <div class="form-grid cols-3">
@@ -71,16 +289,17 @@ echo Form::errorSummary($errors);
             <?= Form::input('quote_valid_days', 'Validez de presupuestos (días)', $settings['quote_valid_days'] ?? '15', $errors, ['inputmode' => 'numeric', 'required' => true]) ?>
             <?= Form::textarea('invoice_footer', 'Texto al pie de las facturas', $settings['invoice_footer'] ?? '', $errors, ['rows' => 2]) ?>
         </div>
-        <div class="form-actions"><button class="btn btn-primary">Guardar configuración</button></div>
+        <div class="form-actions"><button class="btn btn-primary">Guardar datos del taller</button></div>
     </form>
 </section>
 
+<?php elseif ($tab === 'usuarios' && $isAdmin): ?>
 <section class="panel">
     <div class="panel-head"><h2>Usuarios</h2><?= Layout::button('+ Nuevo usuario', url('private/user-form.php')) ?></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
         <tbody>
-        <?php foreach ($users as $u): ?>
+        <?php foreach (UserRepository::all($db) as $u): ?>
             <tr>
                 <td><?= e(trim($u['name'] . ' ' . ($u['surname'] ?? ''))) ?><?= (int) $u['id'] === $user['id'] ? ' <span class="muted small">(tú)</span>' : '' ?></td>
                 <td><?= e($u['email'] ?? '—') ?></td>
@@ -91,20 +310,7 @@ echo Form::errorSummary($errors);
         <?php endforeach; ?>
         </tbody>
     </table></div>
-    <p class="muted small">Los empleados usan todo el taller pero no ven esta configuración ni gestionan usuarios.</p>
+    <p class="muted small">Los empleados usan todo el taller pero no ven los datos del taller ni gestionan usuarios. Cada uno tiene sus propias preferencias de apariencia, avisos y menú.</p>
 </section>
 <?php endif; ?>
-
-<section class="panel">
-    <h2>Mi contraseña</h2>
-    <form method="post" autocomplete="off">
-        <?= Form::csrf() ?><input type="hidden" name="action" value="password">
-        <div class="form-grid cols-3">
-            <?= Form::input('current_password', 'Contraseña actual', '', $errors, ['type' => 'password', 'required' => true, 'autocomplete' => 'current-password']) ?>
-            <?= Form::input('new_password', 'Contraseña nueva', '', $errors, ['type' => 'password', 'required' => true, 'autocomplete' => 'new-password', 'hint' => PasswordPolicy::DESCRIPTION]) ?>
-            <?= Form::input('new_password_confirm', 'Repite la nueva', '', $errors, ['type' => 'password', 'required' => true, 'autocomplete' => 'new-password']) ?>
-        </div>
-        <div class="form-actions"><button class="btn btn-secondary">Cambiar contraseña</button></div>
-    </form>
-</section>
 <?php Layout::end();

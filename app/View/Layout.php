@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace TallerApp\View;
 
 use TallerApp\Auth\Session;
+use TallerApp\Database\Connection;
+use TallerApp\Notifications\NotificationService;
 use TallerApp\Settings\Settings;
+use TallerApp\Users\UserPreferences;
 
 final class Layout
 {
@@ -52,13 +55,22 @@ final class Layout
         $isAdmin = in_array('administrator', $user['roles'], true);
         $role = $isAdmin ? 'Administrador' : 'Empleado';
         $brand = e(Settings::get('workshop_name', 'Taller App'));
+        $prefs = UserPreferences::forUser((int) $user['id']);
+        $items = NotificationService::forUser(Connection::get(databaseConfig()), $prefs);
 
-        echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=4"></head><body>'
+        $htmlAttrs = ' data-theme="' . e($prefs['theme']) . '" data-accent="' . e($prefs['accent']) . '" data-density="' . e($prefs['density'])
+            . '" data-text="' . e($prefs['text_size']) . '"' . ($prefs['reduce_motion'] === '1' ? ' data-motion="reduce"' : '');
+        $bodyAttrs = ' data-user="' . (int) $user['id'] . '" data-notify-sound="' . e($prefs['notify_sound']) . '" data-notify-desktop="'
+            . e($prefs['notify_desktop']) . '" data-notify-interval="' . e($prefs['notify_interval']) . '" data-notify-endpoint="'
+            . e(url('private/notifications.php')) . '" data-auto-hide="' . e($prefs['auto_hide_alerts']) . '"';
+
+        echo '<!doctype html><html lang="es"' . $htmlAttrs . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=7"></head><body' . $bodyAttrs . '>'
             . '<input id="nav-toggle" type="checkbox"><label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>'
             . '<aside><a class="brand" href="' . e(url('private/index.php')) . '">' . $brand . '</a>'
-            . self::renderNav($active)
+            . self::renderNav($active, UserPreferences::list($prefs, 'hidden_menu'))
             . '</aside><main><header><label for="nav-toggle" class="menu" aria-label="Abrir menú">☰</label>'
+            . self::renderBell($items)
             . '<span class="user">' . $name . ' · ' . e($role) . '</span>'
             . '<form method="post" action="' . e(url('logout.php')) . '"><input type="hidden" name="csrf_token" value="' . e(Session::csrfToken()) . '">'
             . '<button class="btn btn-ghost">Salir</button></form></header><section class="content">';
@@ -71,7 +83,17 @@ final class Layout
         }
     }
 
-    private static function renderNav(string $active): string
+    private static function renderBell(array $items): string
+    {
+        return '<details class="bell" id="bell" data-items="' . e(json_encode($items, JSON_UNESCAPED_UNICODE)) . '">'
+            . '<summary aria-label="Avisos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/></svg>'
+            . '<span class="bell-count" hidden>0</span></summary>'
+            . '<div class="bell-panel"><h4>Avisos</h4><div id="bell-items"></div>'
+            . '<div class="bell-foot"><a href="' . e(url('private/settings.php', ['tab' => 'avisos'])) . '">Configurar avisos</a></div></div></details>';
+    }
+
+    /** @param list<string> $hidden páginas que el usuario ha ocultado del menú */
+    private static function renderNav(string $active, array $hidden = []): string
     {
         $link = static function (string $file, string $label, ?string $icon) use ($active): string {
             $current = $file === $active ? ' class="active" aria-current="page"' : '';
@@ -86,6 +108,12 @@ final class Layout
                 $html .= $link($entry['file'], $entry['label'], $entry['icon']);
                 continue;
             }
+            // La página en la que estás se muestra siempre, aunque esté oculta.
+            $visible = array_filter($entry['items'], static fn ($file) => !in_array($file, $hidden, true) || $file === $active, ARRAY_FILTER_USE_KEY);
+            if (!$visible) {
+                continue;
+            }
+            $entry['items'] = $visible;
             $isActive = isset($entry['items'][$active]);
             $html .= '<details class="nav-group" data-group="' . e($entry['group']) . '"' . ($isActive ? ' open data-active' : '') . '>'
                 . '<summary>' . self::icon($entry['icon']) . '<span>' . e($entry['label']) . '</span>'
@@ -121,7 +149,20 @@ final class Layout
 
     public static function end(): void
     {
-        echo '</section></main></body></html>';
+        echo '</section></main><script src="' . e(url('assets/app.js')) . '?v=1"></script></body></html>';
+    }
+
+    /** Todas las entradas que se pueden ocultar del menú: archivo => "Grupo › Página". */
+    public static function hideableMenuItems(): array
+    {
+        $items = [];
+        foreach (self::NAV as $entry) {
+            foreach ($entry['items'] ?? [] as $file => $label) {
+                $items[$file] = $entry['label'] . ' › ' . $label;
+            }
+        }
+
+        return $items;
     }
 
     public static function badge(string $text, string $code = ''): string

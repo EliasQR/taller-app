@@ -91,6 +91,20 @@ final class UserRepository
         return $id;
     }
 
+    /** Cada usuario puede cambiar su nombre, apellidos y email. */
+    public static function updateProfile(PDO $db, int $userId, string $name, ?string $surname, string $email): void
+    {
+        try {
+            $db->prepare('UPDATE users SET name = ?, surname = ?, email = ? WHERE id = ?')->execute([$name, $surname, $email, $userId]);
+        } catch (PDOException $e) {
+            if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
+                throw ValidationException::single('Ya existe otro usuario con ese email.', 'email');
+            }
+            throw $e;
+        }
+        ActivityLogger::log($db, $userId, 'profile_updated', 'user', $userId);
+    }
+
     public static function changeOwnPassword(PDO $db, int $userId, string $current, string $new, string $confirm): void
     {
         $statement = $db->prepare('SELECT password_hash FROM users WHERE id = ?');
