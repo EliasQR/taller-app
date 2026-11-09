@@ -24,7 +24,7 @@ final class AdminInstaller
         if (mb_strlen($name) < 2 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('Los datos introducidos no son válidos.');
         }
-        if (!self::isStrongPassword($password)) {
+        if (!PasswordPolicy::isStrong($password)) {
             throw new RuntimeException('La contraseña no cumple los requisitos de seguridad.');
         }
 
@@ -47,15 +47,6 @@ final class AdminInstaller
             if ($database->inTransaction()) { $database->rollBack(); }
             throw $exception;
         }
-    }
-
-    private static function isStrongPassword(string $password): bool
-    {
-        return strlen($password) >= 12
-            && preg_match('/[a-z]/', $password)
-            && preg_match('/[A-Z]/', $password)
-            && preg_match('/[0-9]/', $password)
-            && preg_match('/[^a-zA-Z0-9]/', $password);
     }
 
     private function __construct()

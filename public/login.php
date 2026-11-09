@@ -136,6 +136,8 @@ $notice = Session::flash('notice');
                     </div>
                 </div>
 
+                <a class="login-link forgot-link" href="/taller-app/public/forgot-password.php">¿Olvidaste tu contraseña?</a>
+
                 <button type="submit" class="login-button">
                     Iniciar sesión
                     <span>→</span>

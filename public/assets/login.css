@@ -523,3 +523,73 @@ body {
         font-size: 13px;
     }
 }
+
+/* =========================
+   RECUPERAR CONTRASEÑA
+========================= */
+
+.login-link {
+    color: var(--login-accent);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.login-link:hover {
+    text-decoration: underline;
+}
+
+.login-link:focus-visible {
+    outline: 2px solid var(--login-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.forgot-link {
+    align-self: flex-end;
+    margin-top: -8px;
+    font-size: 13px;
+}
+
+a.login-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+}
+
+.reset-hint {
+    margin: 12px 0 0;
+    color: var(--login-muted);
+    font-size: 13px;
+}
+
+.pw-rules {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    font-size: 13px;
+    color: var(--login-muted);
+}
+
+.pw-rules li::before {
+    content: "○ ";
+}
+
+.pw-rules li.ok {
+    color: #1f8a4c;
+}
+
+.pw-rules li.ok::before {
+    content: "✓ ";
+}
+
+@media (max-width: 420px) {
+    .pw-rules {
+        grid-template-columns: 1fr;
+    }
+}
