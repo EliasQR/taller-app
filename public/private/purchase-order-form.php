@@ -65,7 +65,7 @@ if (!$rows) {
     $rows[] = ['part_id' => '', 'quantity' => '', 'price' => ''];
 }
 
-Layout::start('Nuevo pedido', $user, 'inventory.php');
+Layout::start('Nuevo pedido', $user, 'purchase-orders.php');
 Layout::heading('Nuevo pedido a proveedor', Layout::button('Rellenar con stock bajo', url('private/purchase-order-form.php', ['low' => 1]), 'secondary'));
 echo Form::errorSummary($errors);
 if (!$suppliers || !$parts): ?>

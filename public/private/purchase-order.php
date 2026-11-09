@@ -42,7 +42,7 @@ if (in_array($code, ['draft', 'ordered'], true)) {
     $actions .= '<form method="post" class="inline">' . Form::csrf() . '<button class="btn btn-danger" name="action" value="cancelled" onclick="return confirm(\'¿Cancelar este pedido?\')">Cancelar pedido</button></form>';
 }
 
-Layout::start('Pedido #' . $id, $user, 'inventory.php');
+Layout::start('Pedido #' . $id, $user, 'purchase-orders.php');
 Layout::heading('Pedido #' . $id . ' · ' . $order['supplier_name'], $actions);
 ?>
 <section class="panel">

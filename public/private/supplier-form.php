@@ -33,7 +33,7 @@ if (Page::isPost()) {
 }
 
 $title = $supplier ? 'Editar proveedor' : 'Nuevo proveedor';
-Layout::start($title, $user, 'inventory.php');
+Layout::start($title, $user, 'suppliers.php');
 Layout::heading($title);
 echo Form::errorSummary($errors);
 ?>

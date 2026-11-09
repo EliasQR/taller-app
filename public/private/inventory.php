@@ -12,9 +12,8 @@ $low = !empty($_GET['low']);
 $parts = PartRepository::search($db, $q, $low);
 $stockValue = (float) $db->query('SELECT COALESCE(SUM(current_stock * purchase_price), 0) FROM parts')->fetchColumn();
 
-Layout::start('Inventario', $user, 'inventory.php');
-Layout::heading('Inventario', Layout::button('+ Nueva pieza', url('private/part-form.php')), 'Valor del stock a precio de compra: ' . money($stockValue));
-Layout::tabs(['inventory.php' => 'Piezas', 'suppliers.php' => 'Proveedores', 'purchase-orders.php' => 'Pedidos a proveedor'], 'inventory.php');
+Layout::start('Piezas', $user, 'inventory.php');
+Layout::heading('Piezas', Layout::button('+ Nueva pieza', url('private/part-form.php')), 'Valor del stock a precio de compra: ' . money($stockValue));
 ?>
 <form class="toolbar" method="get">
     <input type="search" name="q" value="<?= e($q) ?>" placeholder="Buscar por nombre, referencia o proveedor…" aria-label="Buscar piezas">

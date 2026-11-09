@@ -10,9 +10,8 @@ use TallerApp\View\Layout;
 $q = trim((string) ($_GET['q'] ?? ''));
 $suppliers = SupplierRepository::search($db, $q);
 
-Layout::start('Proveedores', $user, 'inventory.php');
-Layout::heading('Inventario', Layout::button('+ Nuevo proveedor', url('private/supplier-form.php')));
-Layout::tabs(['inventory.php' => 'Piezas', 'suppliers.php' => 'Proveedores', 'purchase-orders.php' => 'Pedidos a proveedor'], 'suppliers.php');
+Layout::start('Proveedores', $user, 'suppliers.php');
+Layout::heading('Proveedores', Layout::button('+ Nuevo proveedor', url('private/supplier-form.php')));
 ?>
 <form class="toolbar" method="get">
     <input type="search" name="q" value="<?= e($q) ?>" placeholder="Buscar proveedor…" aria-label="Buscar proveedores">

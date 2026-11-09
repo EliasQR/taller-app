@@ -14,9 +14,8 @@ if ($status !== '' && !isset($statuses[$status])) {
 }
 $orders = PurchaseOrderService::search($db, $status);
 
-Layout::start('Pedidos a proveedor', $user, 'inventory.php');
-Layout::heading('Inventario', Layout::button('+ Nuevo pedido', url('private/purchase-order-form.php')));
-Layout::tabs(['inventory.php' => 'Piezas', 'suppliers.php' => 'Proveedores', 'purchase-orders.php' => 'Pedidos a proveedor'], 'purchase-orders.php');
+Layout::start('Pedidos a proveedor', $user, 'purchase-orders.php');
+Layout::heading('Pedidos a proveedor', Layout::button('+ Nuevo pedido', url('private/purchase-order-form.php')));
 ?>
 <div class="toolbar chips">
     <a class="chip<?= $status === '' ? ' active' : '' ?>" href="<?= e(url('private/purchase-orders.php')) ?>">Todos</a>
