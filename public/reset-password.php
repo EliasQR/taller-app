@@ -40,17 +40,17 @@ if ($reset !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <title>Nueva contraseña | Taller App</title>
-    <link rel="stylesheet" href="<?= e(url('assets/login.css')) ?>">
+    <title>Nueva contraseña | <?= e(TallerApp\Settings\Settings::get('workshop_name', 'Taller App')) ?></title>
+    <link rel="stylesheet" href="<?= e(url('assets/login.css')) ?>?v=2">
 </head>
 <body class="login-page">
     <main class="login-container">
         <section class="login-card">
 
             <div class="login-brand">
-                <div class="brand-icon">T</div>
+                <div class="brand-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div>
                 <div>
-                    <h1>Taller App</h1>
+                    <h1><?= e(TallerApp\Settings\Settings::get('workshop_name', 'Taller App')) ?></h1>
                     <p>Gestión del taller</p>
                 </div>
             </div>
