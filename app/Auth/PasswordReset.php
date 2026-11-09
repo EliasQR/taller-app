@@ -115,7 +115,7 @@ final class PasswordReset
         $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 
-        return ($isHttps ? 'https' : 'http') . '://' . $host . '/taller-app/public/reset-password.php?token=' . $token;
+        return ($isHttps ? 'https' : 'http') . '://' . $host . url('reset-password.php', ['token' => $token]);
     }
 
     private function __construct()

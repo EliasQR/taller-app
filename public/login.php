@@ -6,7 +6,7 @@ require_once dirname(__DIR__) . '/app/bootstrap.php';
 use TallerApp\Auth\{Auth, LoginThrottle, Session};
 
 if (Auth::user() !== null) {
-    header('Location: /taller-app/public/private/index.php');
+    header('Location: ' . url('private/index.php'));
     exit;
 }
 
@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         LoginThrottle::recordFailure();
         $error = 'Email o contraseña incorrectos.';
     } else {
-        header('Location: /taller-app/public/private/index.php');
+        header('Location: ' . url('private/index.php'));
         exit;
     }
 }
@@ -42,7 +42,7 @@ $notice = Session::flash('notice');
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Acceso | Taller App</title>
 
-    <link rel="stylesheet" href="/taller-app/public/assets/login.css">
+    <link rel="stylesheet" href="<?= e(url('assets/login.css')) ?>">
 </head>
 
 <body class="login-page">
@@ -136,7 +136,7 @@ $notice = Session::flash('notice');
                     </div>
                 </div>
 
-                <a class="login-link forgot-link" href="/taller-app/public/forgot-password.php">¿Olvidaste tu contraseña?</a>
+                <a class="login-link forgot-link" href="<?= e(url('forgot-password.php')) ?>">¿Olvidaste tu contraseña?</a>
 
                 <button type="submit" class="login-button">
                     Iniciar sesión

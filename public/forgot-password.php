@@ -7,7 +7,7 @@ use TallerApp\Auth\{Auth, PasswordReset, Session};
 use TallerApp\Database\Connection;
 
 if (Auth::user() !== null) {
-    header('Location: /taller-app/public/private/index.php');
+    header('Location: ' . url('private/index.php'));
     exit;
 }
 
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Recuperar contraseña | Taller App</title>
-    <link rel="stylesheet" href="/taller-app/public/assets/login.css">
+    <link rel="stylesheet" href="<?= e(url('assets/login.css')) ?>">
 </head>
 <body class="login-page">
     <main class="login-container">
@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <div class="login-footer">
-                <a class="login-link" href="/taller-app/public/login.php">← Volver a iniciar sesión</a>
+                <a class="login-link" href="<?= e(url('login.php')) ?>">← Volver a iniciar sesión</a>
             </div>
 
         </section>

@@ -26,7 +26,7 @@ if ($reset !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
             PasswordReset::complete($db, $token, $password);
             LoginThrottle::clear();
             Session::flash('notice', 'Contraseña actualizada. Ya puedes iniciar sesión.');
-            header('Location: /taller-app/public/login.php', true, 303);
+            header('Location: ' . url('login.php'), true, 303);
             exit;
         } catch (RuntimeException $exception) {
             $error = $exception->getMessage();
@@ -41,7 +41,7 @@ if ($reset !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title>Nueva contraseña | Taller App</title>
-    <link rel="stylesheet" href="/taller-app/public/assets/login.css">
+    <link rel="stylesheet" href="<?= e(url('assets/login.css')) ?>">
 </head>
 <body class="login-page">
     <main class="login-container">
@@ -60,7 +60,7 @@ if ($reset !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     <h2>Enlace no válido</h2>
                     <p>Este enlace ha caducado o ya se usó. Solicita uno nuevo.</p>
                 </div>
-                <a class="login-button" href="/taller-app/public/forgot-password.php">Solicitar otro enlace <span>→</span></a>
+                <a class="login-button" href="<?= e(url('forgot-password.php')) ?>">Solicitar otro enlace <span>→</span></a>
             <?php else: ?>
                 <div class="login-header">
                     <h2>Nueva contraseña</h2>
@@ -71,7 +71,7 @@ if ($reset !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="message message-error" role="alert"><?= e($error) ?></div>
                 <?php endif; ?>
 
-                <form method="post" action="/taller-app/public/reset-password.php" class="login-form">
+                <form method="post" action="<?= e(url('reset-password.php')) ?>" class="login-form">
                     <input type="hidden" name="csrf_token" value="<?= e(Session::csrfToken()) ?>">
                     <input type="hidden" name="token" value="<?= e($token) ?>">
 
@@ -105,7 +105,7 @@ if ($reset !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <div class="login-footer">
-                <a class="login-link" href="/taller-app/public/login.php">← Volver a iniciar sesión</a>
+                <a class="login-link" href="<?= e(url('login.php')) ?>">← Volver a iniciar sesión</a>
             </div>
 
         </section>

@@ -57,7 +57,7 @@ final class Auth
     {
         $user = self::user();
         if ($user === null) {
-            header('Location: /taller-app/public/login.php', true, 302);
+            header('Location: ' . url('login.php'), true, 302);
             exit;
         }
 
