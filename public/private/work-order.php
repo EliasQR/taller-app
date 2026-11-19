@@ -92,10 +92,20 @@ $invoices = $db->prepare('SELECT i.id, i.invoice_number, i.total, s.code, s.name
 $invoices->execute([$id]);
 $invoices = $invoices->fetchAll();
 
+// Mensaje de WhatsApp preparado según el estado de la orden.
+$firstName = strtok((string) $order['client_name'], ' ') ?: '';
+$workshop = TallerApp\Settings\Settings::get('workshop_name', 'el taller');
+$waText = match ($order['status_code']) {
+    'finished' => "Hola {$firstName}, tu {$order['vehicle_name']} ({$order['registration_plate']}) ya está listo en {$workshop}. Importe: " . money($subtotal + $vat) . '. ¡Te esperamos!',
+    'awaiting_approval', 'quotation' => "Hola {$firstName}, ya tenemos el presupuesto de tu {$order['vehicle_name']} ({$order['registration_plate']}): " . money($subtotal + $vat) . ' con IVA. ¿Damos el visto bueno?',
+    'awaiting_parts' => "Hola {$firstName}, estamos esperando una pieza para tu {$order['vehicle_name']} ({$order['registration_plate']}). Te avisamos en cuanto llegue.",
+    default => "Hola {$firstName}, te escribimos de {$workshop} sobre tu {$order['vehicle_name']} ({$order['registration_plate']}).",
+};
+
 Layout::start($order['work_order_number'], $user, 'work-orders.php');
 Layout::heading(
     $order['work_order_number'],
-    Layout::badge($order['status_name'], $order['status_code']),
+    Layout::badge($order['status_name'], $order['status_code']) . Layout::contactButtons($order['client_phone'], $waText),
     'Entrada ' . dateTimeEs($order['received_at'])
 );
 echo Form::errorSummary($errors);

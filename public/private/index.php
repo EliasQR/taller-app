@@ -60,12 +60,20 @@ Layout::heading(
 
     <section class="panel">
         <div class="panel-head"><h2>Órdenes abiertas</h2><a class="small" href="<?= e(url('private/work-orders.php')) ?>">Ver todas</a></div>
-        <?php foreach ($data['statuses'] as $s): ?>
-            <p style="display:flex;justify-content:space-between;margin:6px 0">
-                <a href="<?= e(url('private/work-orders.php', ['status' => $s['code']])) ?>"><?= e($s['name']) ?></a>
-                <strong><?= (int) $s['total'] ?></strong>
-            </p>
-        <?php endforeach; ?>
+        <?php $withOrders = array_filter($data['statuses'], static fn ($s) => (int) $s['total'] > 0); ?>
+        <?php if (!$withOrders): ?>
+            <p class="empty">No hay órdenes abiertas. <a href="<?= e(url('private/work-order-new.php')) ?>">Abrir una</a>.</p>
+        <?php else: ?>
+            <div class="status-list">
+            <?php foreach ($withOrders as $s): ?>
+                <a href="<?= e(url('private/work-orders.php', ['status' => $s['code']])) ?>">
+                    <?= Layout::badge($s['name'], $s['code']) ?>
+                    <strong><?= (int) $s['total'] ?></strong>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </a>
+            <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
     </section>
 </div>
 
@@ -75,17 +83,17 @@ Layout::heading(
         <?php if (!$ready): ?>
             <p class="empty">Ningún vehículo terminado pendiente de entrega.</p>
         <?php else: ?>
-        <div class="table-wrap"><table>
-            <tbody>
-            <?php foreach ($ready as $o): ?>
-                <tr>
-                    <td><a href="<?= e(url('private/work-order.php', ['id' => $o['id']])) ?>"><?= e($o['work_order_number']) ?></a></td>
-                    <td><span class="plate"><?= e($o['registration_plate']) ?></span></td>
-                    <td><?= e($o['client_name']) ?> · <?= e($o['client_phone']) ?></td>
-                </tr>
+        <ul class="ready-list">
+            <?php foreach ($ready as $o): $first = strtok((string) $o['client_name'], ' '); ?>
+                <li>
+                    <a class="ready-main" href="<?= e(url('private/work-order.php', ['id' => $o['id']])) ?>">
+                        <span class="plate"><?= e($o['registration_plate']) ?></span>
+                        <span><strong><?= e($o['client_name']) ?></strong><span class="muted small"><?= e($o['vehicle_name']) ?> · <?= e($o['work_order_number']) ?></span></span>
+                    </a>
+                    <span class="ready-actions"><?= Layout::contactButtons($o['client_phone'], "Hola {$first}, tu {$o['vehicle_name']} ({$o['registration_plate']}) ya está listo para recoger. ¡Te esperamos!") ?></span>
+                </li>
             <?php endforeach; ?>
-            </tbody>
-        </table></div>
+        </ul>
         <?php endif; ?>
     </section>
 

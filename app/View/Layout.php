@@ -65,16 +65,35 @@ final class Layout
             . e($prefs['notify_desktop']) . '" data-notify-interval="' . e($prefs['notify_interval']) . '" data-notify-endpoint="'
             . e(url('private/notifications.php')) . '" data-auto-hide="' . e($prefs['auto_hide_alerts']) . '"';
 
-        echo '<!doctype html><html lang="es"' . $htmlAttrs . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=12"><link rel="stylesheet" href="' . e(url('assets/files.css')) . '?v=2"></head><body' . $bodyAttrs . '>'
+        $logout = '<form method="post" action="' . e(url('logout.php')) . '" class="logout-form"><input type="hidden" name="csrf_token" value="' . e(Session::csrfToken()) . '">'
+            . '<button class="btn btn-ghost">Salir</button></form>';
+        $initials = mb_strtoupper(mb_substr($user['name'], 0, 1) . mb_substr((string) ($user['surname'] ?? ''), 0, 1));
+
+        echo '<!doctype html><html lang="es"' . $htmlAttrs . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            . '<meta name="theme-color" content="#15171A">'
+            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=12"><link rel="stylesheet" href="' . e(url('assets/files.css')) . '?v=2"><link rel="stylesheet" href="' . e(url('assets/ui.css')) . '?v=5"></head><body' . $bodyAttrs . '>'
             . '<input id="nav-toggle" type="checkbox"><label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>'
-            . '<aside><a class="brand" href="' . e(url('private/index.php')) . '">' . $brand . '</a>'
+            . '<aside><div class="aside-top"><a class="brand" href="' . e(url('private/index.php')) . '">' . $brand . '</a>'
+            . '<label for="nav-toggle" class="aside-close" aria-label="Cerrar menú">✕</label></div>'
             . self::renderNav($active, UserPreferences::list($prefs, 'hidden_menu'))
+            . '<div class="aside-user"><span class="avatar" aria-hidden="true">' . e($initials) . '</span><span><strong>' . $name . '</strong><small>' . e($role) . '</small></span>' . $logout . '</div>'
             . '</aside><main><header><label for="nav-toggle" class="menu" aria-label="Abrir menú">☰</label>'
+            . '<span class="header-title">' . e($title) . '</span>'
+            . '<form class="header-search" method="get" action="' . e(url('private/search.php')) . '" role="search">'
+            . '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+            . '<input type="search" name="q" placeholder="Buscar matrícula, cliente, orden…" aria-label="Buscar en todo el taller" value="' . e(basename($_SERVER['SCRIPT_NAME'] ?? '') === 'search.php' ? (string) ($_GET['q'] ?? '') : '') . '"></form>'
             . self::renderBell($items)
             . '<span class="user">' . $name . ' · ' . e($role) . '</span>'
-            . '<form method="post" action="' . e(url('logout.php')) . '"><input type="hidden" name="csrf_token" value="' . e(Session::csrfToken()) . '">'
-            . '<button class="btn btn-ghost">Salir</button></form></header><section class="content">';
+            . $logout . '</header><section class="content">';
+
+        // Enlace «volver» en las fichas y formularios (no en los listados).
+        $current = basename($_SERVER['SCRIPT_NAME'] ?? '');
+        $back = $current === 'user-form.php' ? ['settings.php', 'Usuarios', ['tab' => 'usuarios']]
+            : ($current !== $active && $active !== 'index.php' ? [$active, self::labelFor($active), []] : null);
+        if ($back) {
+            echo '<a class="back-link" href="' . e(url('private/' . $back[0], $back[2])) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>' . e($back[1]) . '</a>';
+        }
+        self::$active = $active;
 
         foreach (['notice' => 'alert-ok', 'error' => 'alert-error'] as $key => $class) {
             $message = Session::flash($key);
@@ -150,7 +169,59 @@ final class Layout
 
     public static function end(): void
     {
-        echo '</section></main><script src="' . e(url('assets/app.js')) . '?v=3"></script><script src="' . e(url('assets/files.js')) . '?v=1"></script></body></html>';
+        echo '</section></main>' . self::renderBottomNav(self::$active)
+            . '<script src="' . e(url('assets/app.js')) . '?v=3"></script><script src="' . e(url('assets/files.js')) . '?v=1"></script>'
+            . '<script src="' . e(url('assets/ui.js')) . '?v=1"></script></body></html>';
+    }
+
+    private static string $active = 'index.php';
+
+    /** Nombre visible de una página del menú. */
+    private static function labelFor(string $file): string
+    {
+        foreach (self::NAV as $entry) {
+            if (($entry['file'] ?? null) === $file) {
+                return $entry['label'];
+            }
+            if (isset($entry['items'][$file])) {
+                return $entry['items'][$file];
+            }
+        }
+
+        return $file === 'settings.php' ? 'Configuración' : 'Volver';
+    }
+
+    /** Barra inferior para el móvil: accesos principales y botón «+» con acciones rápidas. */
+    private static function renderBottomNav(string $active): string
+    {
+        $item = static function (string $file, string $label, string $path) use ($active): string {
+            $on = $file === $active ? ' class="on" aria-current="page"' : '';
+
+            return '<a href="' . e(url('private/' . $file)) . '"' . $on . '><svg viewBox="0 0 24 24" aria-hidden="true">' . $path . '</svg><span>' . e($label) . '</span></a>';
+        };
+        $quick = [
+            ['work-order-new.php', 'Nueva orden de trabajo', 'Recibir un vehículo en el taller', self::ICONS['wrench']],
+            ['appointment-form.php', 'Nueva cita', 'Reservar día y hora', '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
+            ['client-form.php', 'Nuevo cliente', 'Con su vehículo a continuación', self::ICONS['users']],
+            ['vehicle-form.php', 'Nuevo vehículo', 'Matrícula, marca y propietario', '<path d="M5 16h14M6 16l1.5-5h9L18 16M7 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/>'],
+            ['part-form.php', 'Nueva pieza', 'Añadir al almacén', self::ICONS['box']],
+        ];
+        $sheet = '';
+        foreach ($quick as [$file, $label, $hint, $path]) {
+            $sheet .= '<a href="' . e(url('private/' . $file)) . '"><span class="qa-icon"><svg viewBox="0 0 24 24" aria-hidden="true">' . $path . '</svg></span>'
+                . '<span><strong>' . e($label) . '</strong><small>' . e($hint) . '</small></span></a>';
+        }
+
+        return '<nav class="bottom-nav" aria-label="Accesos rápidos">'
+            . $item('index.php', 'Inicio', self::ICONS['home'])
+            . $item('work-orders.php', 'Órdenes', self::ICONS['wrench'])
+            . '<button type="button" class="bottom-plus js-quick" aria-label="Crear algo nuevo" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'
+            . $item('appointments.php', 'Citas', '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')
+            . $item('search.php', 'Buscar', '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')
+            . '</nav>'
+            . '<dialog class="quick-sheet js-quick-sheet" aria-label="Crear"><div class="sheet-handle" aria-hidden="true"></div>'
+            . '<h2>¿Qué quieres crear?</h2><div class="quick-list">' . $sheet . '</div>'
+            . '<button type="button" class="btn btn-secondary js-quick-close">Cerrar</button></dialog>';
     }
 
     /** Todas las entradas que se pueden ocultar del menú: archivo => "Grupo › Página". */
@@ -179,6 +250,25 @@ final class Layout
             echo '<a class="chip' . ($file === $active ? ' active' : '') . '" href="' . e(url('private/' . $file)) . '">' . e($label) . '</a>';
         }
         echo '</div>';
+    }
+
+    /**
+     * Botones «Llamar» y «WhatsApp» para un teléfono (en el móvil abren la llamada o el chat).
+     * Los números de 9 cifras se consideran españoles (+34).
+     */
+    public static function contactButtons(?string $phone, string $message = ''): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone);
+        if (strlen($digits) < 6) {
+            return '';
+        }
+        $international = str_starts_with(trim((string) $phone), '+') || strlen($digits) > 9 ? $digits : '34' . $digits;
+        $wa = 'https://wa.me/' . $international . ($message !== '' ? '?text=' . rawurlencode($message) : '');
+
+        return '<a class="btn btn-secondary btn-contact" href="tel:+' . e($international) . '">'
+            . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Llamar</a>'
+            . '<a class="btn btn-secondary btn-contact btn-wa" href="' . e($wa) . '" target="_blank" rel="noopener">'
+            . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 1a4 4 0 0 1-2.3-2.3l1-1-1-2z"/></svg>WhatsApp</a>';
     }
 
     /** Enlace con aspecto de botón. */

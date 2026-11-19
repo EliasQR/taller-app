@@ -26,7 +26,8 @@ $name = ClientRepository::fullName($client);
 Layout::start($name, $user, 'clients.php');
 Layout::heading(
     $name,
-    Layout::button('Editar', url('private/client-form.php', ['id' => $id]), 'secondary')
+    Layout::contactButtons($client['phone'], 'Hola ' . $client['first_name'] . ', te escribimos de ' . TallerApp\Settings\Settings::get('workshop_name', 'el taller') . '. ')
+    . Layout::button('Editar', url('private/client-form.php', ['id' => $id]), 'secondary')
     . Layout::button('+ Vehículo', url('private/vehicle-form.php', ['client_id' => $id]), 'secondary')
     . ($vehicles ? Layout::button('+ Orden de trabajo', url('private/work-order-new.php', ['client_id' => $id])) : ''),
     'Cliente desde ' . dateEs($client['created_at'])
