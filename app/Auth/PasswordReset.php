@@ -92,6 +92,7 @@ final class PasswordReset
 
             $db->prepare('UPDATE users SET password_hash = :hash WHERE id = :id')
                 ->execute(['hash' => password_hash($password, PASSWORD_DEFAULT), 'id' => $reset['user_id']]);
+            Auth::rotateSessionToken($db, $reset['user_id'], false); // cierra todas las sesiones abiertas
             $db->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = :user_id AND used_at IS NULL')
                 ->execute(['user_id' => $reset['user_id']]);
             ActivityLogger::log($db, $reset['user_id'], 'password_reset_completed', 'user', $reset['user_id']);

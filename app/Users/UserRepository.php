@@ -71,6 +71,8 @@ final class UserRepository
                     ->execute($params + ['id' => $id]);
                 if ($password !== null) {
                     $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+                    // Contraseña nueva: se cierran las sesiones abiertas de ese usuario (la tuya sigue si eres tú).
+                    \TallerApp\Auth\Auth::rotateSessionToken($db, $id, $id === $currentUserId);
                 }
                 ActivityLogger::log($db, $currentUserId, 'user_updated', 'user', $id);
             }
@@ -119,6 +121,8 @@ final class UserRepository
             throw ValidationException::single('La contraseña no cumple los requisitos. ' . PasswordPolicy::DESCRIPTION, 'new_password');
         }
         $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $userId]);
+        // Las demás sesiones abiertas con la contraseña antigua se cierran; esta sigue abierta.
+        \TallerApp\Auth\Auth::rotateSessionToken($db, $userId, true);
         ActivityLogger::log($db, $userId, 'password_changed', 'user', $userId);
     }
 

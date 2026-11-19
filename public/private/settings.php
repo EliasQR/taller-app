@@ -79,6 +79,10 @@ if (Page::isPost()) {
                 ]);
                 Page::flash('notice', 'Menú guardado.');
                 break;
+            case 'logout_others':
+                TallerApp\Auth\Auth::rotateSessionToken($db, $user['id'], true);
+                Page::flash('notice', 'Se han cerrado tus sesiones en los demás dispositivos. Esta sigue abierta.');
+                break;
             case 'reset_prefs':
                 UserPreferences::reset($db, $user['id']);
                 Page::flash('notice', 'Se han restaurado tus preferencias por defecto.');
@@ -96,6 +100,7 @@ if (Page::isPost()) {
                     $values[$key] = $number === null ? '' : number_format($number, 2, '.', '');
                 }
                 $values['quote_valid_days'] = (string) $in->int('quote_valid_days', Settings::KEYS['quote_valid_days'], true, 1, 365);
+                $values['allow_multiple_sessions'] = $in->bool('allow_multiple_sessions') ? '1' : '0';
                 $in->check();
                 Settings::save($db, $values);
                 Page::flash('notice', 'Datos del taller guardados.');
@@ -146,6 +151,14 @@ echo Form::errorSummary($errors);
                 <?= Form::input('new_password_confirm', 'Repite la nueva', '', $errors, ['type' => 'password', 'required' => true, 'autocomplete' => 'new-password']) ?>
             </div>
             <div class="form-actions"><button class="btn btn-secondary">Cambiar contraseña</button></div>
+        </form>
+    </div>
+    <div class="settings-section">
+        <h3>Sesiones</h3>
+        <p class="muted">Si has entrado en un ordenador o móvil que no es tuyo, o crees que alguien usa tu cuenta, cierra las demás sesiones. Esta seguirá abierta.</p>
+        <form method="post">
+            <?= Form::csrf() ?><input type="hidden" name="action" value="logout_others">
+            <button class="btn btn-danger" onclick="return confirm('¿Cerrar tu sesión en todos los demás dispositivos?')">Cerrar sesión en los demás dispositivos</button>
         </form>
     </div>
 </section>
@@ -350,6 +363,10 @@ echo Form::errorSummary($errors);
             <?= Form::input('currency_symbol', 'Símbolo de moneda', $settings['currency_symbol'] ?? '€', $errors, ['maxlength' => 5]) ?>
             <?= Form::input('quote_valid_days', 'Validez de presupuestos (días)', $settings['quote_valid_days'] ?? '15', $errors, ['inputmode' => 'numeric', 'required' => true]) ?>
             <?= Form::textarea('invoice_footer', 'Texto al pie de las facturas', $settings['invoice_footer'] ?? '', $errors, ['rows' => 2]) ?>
+            <div class="field field-wide">
+                <label class="check"><input type="checkbox" name="allow_multiple_sessions" value="1" <?= ($settings['allow_multiple_sessions'] ?? '0') === '1' ? 'checked' : '' ?>> Permitir que una cuenta esté abierta en varios dispositivos a la vez</label>
+                <span class="hint">Desactivado (recomendado): al entrar en un dispositivo se cierra la sesión en los demás. Así nadie puede usar tu cuenta a la vez que tú sin que lo notes.</span>
+            </div>
         </div>
         <div class="form-actions"><button class="btn btn-primary">Guardar datos del taller</button></div>
     </form>

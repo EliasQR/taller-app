@@ -46,6 +46,13 @@ final class InvoiceService
 
         $db->beginTransaction();
         try {
+            // Bloqueo de la orden: dos peticiones a la vez (doble clic) no pueden crear dos facturas.
+            $db->prepare('SELECT id FROM work_orders WHERE id = ? FOR UPDATE')->execute([$workOrderId]);
+            $again = $db->prepare('SELECT id FROM invoices WHERE work_order_id = ? LIMIT 1');
+            $again->execute([$workOrderId]);
+            if ($again->fetchColumn()) {
+                throw ValidationException::single('Esta orden ya tiene factura.');
+            }
             $number = WorkOrderService::nextNumber($db, 'F', 'invoices', 'invoice_number');
             $db->prepare(
                 "INSERT INTO invoices (invoice_number, work_order_id, quote_id, client_id, status_id, issued_on, subtotal, vat_rate, vat_amount, total, created_by_user_id)
@@ -134,6 +141,13 @@ final class InvoiceService
         }
         $db->beginTransaction();
         try {
+            // Bloqueo de la factura y pendiente recalculado: dos cobros a la vez no pueden pasarse del total.
+            $lock = $db->prepare('SELECT total, (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE invoice_id = invoices.id) AS paid FROM invoices WHERE id = ? FOR UPDATE');
+            $lock->execute([$invoice['id']]);
+            $current = $lock->fetch();
+            if (!$current || $amount - round((float) $current['total'] - (float) $current['paid'], 2) > 0.004) {
+                throw ValidationException::single('El importe supera lo pendiente. Recarga la página: puede que alguien haya registrado otro cobro.', 'amount');
+            }
             $db->prepare(
                 'INSERT INTO payments (invoice_id, amount, paid_at, payment_method, reference, notes, registered_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?)'
             )->execute([$invoice['id'], $amount, $paidAt, $method, $reference, $notes, $userId]);

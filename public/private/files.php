@@ -71,7 +71,7 @@ try {
     }
     if ($action === 'caption') {
         $caption = is_string($_POST['caption'] ?? null) ? mb_substr(trim($_POST['caption']), 0, 255) : '';
-        FileService::updateCaption($db, $file, $caption !== '' ? $caption : null);
+        FileService::updateCaption($db, $file, $caption !== '' ? $caption : null, $user);
         $respond(true, 'Descripción guardada.', $back);
     }
     $respond(false, 'Acción no válida.', $back);

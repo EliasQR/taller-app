@@ -28,6 +28,9 @@ if (Page::isPost()) {
                 Page::flash('notice', 'Cobro registrado.');
                 break;
             case 'delete_payment':
+                if (!Page::isAdmin($user)) {
+                    throw ValidationException::single('Solo un administrador puede eliminar cobros.');
+                }
                 InvoiceService::deletePayment($db, $id, (int) ($_POST['payment_id'] ?? 0), $user['id']);
                 Page::flash('notice', 'Cobro eliminado.');
                 break;
@@ -87,7 +90,7 @@ if (empty($client['document_number'])): ?>
                 <td><?= e(InvoiceService::PAYMENT_METHODS[$p['payment_method']] ?? $p['payment_method']) ?></td>
                 <td><?= e($p['reference'] ?: '—') ?></td>
                 <td class="num"><?= money($p['amount']) ?></td>
-                <td class="num"><form method="post" class="inline"><?= Form::csrf() ?><input type="hidden" name="action" value="delete_payment"><input type="hidden" name="payment_id" value="<?= (int) $p['id'] ?>"><button class="btn btn-ghost btn-sm" aria-label="Eliminar cobro" onclick="return confirm('¿Eliminar este cobro?')">✕</button></form></td>
+                <td class="num"><?php if (Page::isAdmin($user)): ?><form method="post" class="inline"><?= Form::csrf() ?><input type="hidden" name="action" value="delete_payment"><input type="hidden" name="payment_id" value="<?= (int) $p['id'] ?>"><button class="btn btn-ghost btn-sm" aria-label="Eliminar cobro" onclick="return confirm('¿Eliminar este cobro?')">✕</button></form><?php endif; ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

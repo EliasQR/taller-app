@@ -10,20 +10,30 @@ use PDO;
  * Límite de intentos guardado en la base de datos (no en la sesión, que se puede
  * descartar borrando cookies).
  *
- * - Login: 5 fallos por email o 20 por IP en 15 minutos bloquean ese email / esa IP.
+ * - Login: 5 fallos de un email desde la misma IP bloquean esa combinación (así un atacante no
+ *   puede dejar fuera al dueño de la cuenta desde otro equipo); 20 fallos por IP bloquean la IP, y
+ *   50 fallos de un email desde cualquier sitio bloquean el email (ataques repartidos entre muchas IP).
  * - «¿Olvidaste tu contraseña?»: 5 solicitudes por IP en 15 minutos.
  */
 final class LoginThrottle
 {
     private const WINDOW_MINUTES = 15;
-    private const MAX_PER_EMAIL = 5;
+    private const MAX_PER_EMAIL_AND_IP = 5;
+    private const MAX_PER_EMAIL = 50;
     private const MAX_PER_IP = 20;
     private const MAX_RESETS_PER_IP = 5;
 
     public static function isBlocked(PDO $db, string $email): bool
     {
-        return self::count($db, 'login', 'email_hash', self::hash($email)) >= self::MAX_PER_EMAIL
-            || self::count($db, 'login', 'ip', self::ip()) >= self::MAX_PER_IP;
+        $statement = $db->prepare(
+            "SELECT COUNT(*) FROM login_attempts WHERE scope = 'login' AND email_hash = ? AND ip = ?
+             AND attempted_at > NOW() - INTERVAL " . self::WINDOW_MINUTES . ' MINUTE'
+        );
+        $statement->execute([self::hash($email), self::ip()]);
+
+        return (int) $statement->fetchColumn() >= self::MAX_PER_EMAIL_AND_IP
+            || self::count($db, 'login', 'ip', self::ip()) >= self::MAX_PER_IP
+            || self::count($db, 'login', 'email_hash', self::hash($email)) >= self::MAX_PER_EMAIL;
     }
 
     public static function recordFailure(PDO $db, string $email): void

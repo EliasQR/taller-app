@@ -115,6 +115,12 @@ final class PurchaseOrderService
         }
         $db->beginTransaction();
         try {
+            // Bloqueo del pedido: si se pulsa dos veces «recibido», la segunda ya no suma stock.
+            $lock = $db->prepare('SELECT st.code FROM purchase_orders po JOIN purchase_order_statuses st ON st.id = po.status_id WHERE po.id = ? FOR UPDATE');
+            $lock->execute([$id]);
+            if (!in_array($lock->fetchColumn(), ['ordered', 'partial', 'draft'], true)) {
+                throw ValidationException::single('Este pedido ya se recibió o está cancelado.');
+            }
             foreach (self::items($db, $id) as $item) {
                 $pending = round((float) $item['quantity'] - (float) $item['received_quantity'], 3);
                 if ($pending <= 0) {

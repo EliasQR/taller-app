@@ -9,16 +9,20 @@ use TallerApp\Activity\ActivityLogger;
 
 final class Auth
 {
+    /** Hash de relleno: si el email no existe se comprueba igualmente, para que el tiempo de respuesta no lo delate. */
+    private const DUMMY_HASH = '$2y$10$wDwZ9rEeNT2fBCL8aQ9QNuHfPQRYrbakf1ogGkyBP728FMc8I8thO';
+
     public static function attempt(PDO $database, string $email, string $password): bool
     {
         $statement = $database->prepare(
-            'SELECT id, name, surname, email, password_hash
+            'SELECT id, name, surname, email, password_hash, session_token
              FROM users WHERE email = :email AND is_active = 1 LIMIT 1'
         );
         $statement->execute(['email' => mb_strtolower(trim($email))]);
         $user = $statement->fetch();
 
-        if (!is_array($user) || !password_verify($password, $user['password_hash'])) {
+        $valid = password_verify($password, is_array($user) ? $user['password_hash'] : self::DUMMY_HASH);
+        if (!is_array($user) || !$valid) {
             ActivityLogger::log($database, null, 'login_failed', 'authentication', 0);
             return false;
         }
@@ -33,6 +37,15 @@ final class Auth
             'email' => $user['email'],
             'roles' => $roles,
         ];
+
+        // Con «una sola sesión» cada inicio crea un testigo nuevo y cierra las demás sesiones.
+        // Con varias sesiones permitidas se reutiliza el testigo actual (si existe).
+        $multiple = \TallerApp\Settings\Settings::get('allow_multiple_sessions', '0') === '1';
+        if ($multiple && $user['session_token']) {
+            $_SESSION['session_token'] = (string) $user['session_token'];
+        } else {
+            self::rotateSessionToken($database, (int) $user['id'], true);
+        }
         LoginThrottle::clear($database, (string) $user['email']);
         ActivityLogger::log($database, (int) $user['id'], 'login_success', 'user', (int) $user['id']);
 
@@ -83,16 +96,19 @@ final class Auth
         // En cada petición se comprueba que la cuenta sigue activa y se refrescan nombre y roles,
         // así un usuario desactivado o borrado queda fuera al momento y los cambios de rol se aplican ya.
         $database = \TallerApp\Database\Connection::get(databaseConfig());
-        $statement = $database->prepare('SELECT name, surname, email FROM users WHERE id = ? AND is_active = 1');
+        $statement = $database->prepare('SELECT name, surname, email, session_token FROM users WHERE id = ? AND is_active = 1');
         $statement->execute([$user['id']]);
         $fresh = $statement->fetch();
         if (!$fresh) {
-            $_SESSION = [];
-            session_regenerate_id(true);
-            Session::flash('notice', 'Tu cuenta ya no está activa. Contacta con el administrador.');
-            header('Location: ' . url('login.php'), true, 302);
-            exit;
+            self::kickOut('Tu cuenta ya no está activa. Contacta con el administrador.');
         }
+        // El testigo de esta sesión debe coincidir con el de la cuenta: si no, se abrió otra sesión,
+        // se cambió la contraseña o se cerraron todas las sesiones desde otro dispositivo.
+        $mine = (string) ($_SESSION['session_token'] ?? '');
+        if (!$fresh['session_token'] || $mine === '' || !hash_equals((string) $fresh['session_token'], $mine)) {
+            self::kickOut('Tu sesión se ha cerrado porque se entró con tu cuenta desde otro dispositivo o se cambió la contraseña. Vuelve a entrar.');
+        }
+        unset($fresh['session_token']);
         $user = array_merge($user, $fresh, ['roles' => self::rolesFor($database, (int) $user['id'])]);
         $_SESSION['user'] = $user;
 
@@ -112,6 +128,30 @@ final class Auth
             setcookie(session_name(), '', ['expires' => time() - 42000, 'path' => $parameters['path'], 'domain' => $parameters['domain'], 'secure' => (bool) $parameters['secure'], 'httponly' => true, 'samesite' => 'Lax']);
         }
         session_destroy();
+    }
+
+    /**
+     * Crea un testigo nuevo para la cuenta: todas sus sesiones abiertas se cierran en su siguiente clic.
+     * Con $keepCurrent la sesión de este navegador recibe el testigo nuevo y sigue abierta.
+     */
+    public static function rotateSessionToken(PDO $database, int $userId, bool $keepCurrent): void
+    {
+        // El testigo solo se guarda en el servidor (base de datos y sesión), nunca viaja al navegador.
+        $token = bin2hex(random_bytes(32));
+        $database->prepare('UPDATE users SET session_token = ? WHERE id = ?')->execute([$token, $userId]);
+        if ($keepCurrent) {
+            Session::start();
+            $_SESSION['session_token'] = $token;
+        }
+    }
+
+    private static function kickOut(string $message): never
+    {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        Session::flash('notice', $message);
+        header('Location: ' . url('login.php'), true, 302);
+        exit;
     }
 
     /** @return list<string> */

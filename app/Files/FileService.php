@@ -137,8 +137,11 @@ final class FileService
         $db->prepare('DELETE FROM files WHERE entity_type = ? AND entity_id = ?')->execute([$type, $id]);
     }
 
-    public static function updateCaption(PDO $db, array $file, ?string $caption): void
+    public static function updateCaption(PDO $db, array $file, ?string $caption, array $user): void
     {
+        if (!in_array('administrator', $user['roles'], true) && (int) $file['uploaded_by_user_id'] !== (int) $user['id']) {
+            throw ValidationException::single('Solo quien subió el archivo o un administrador puede cambiar su descripción.');
+        }
         $db->prepare('UPDATE files SET caption = ? WHERE id = ?')->execute([$caption, $file['id']]);
     }
 

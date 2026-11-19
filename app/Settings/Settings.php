@@ -21,6 +21,7 @@ final class Settings
         'currency_symbol' => 'Símbolo de moneda',
         'quote_valid_days' => 'Validez de presupuestos (días)',
         'invoice_footer' => 'Texto al pie de facturas',
+        'allow_multiple_sessions' => 'Permitir varias sesiones a la vez',
     ];
 
     /** @var array<string,string>|null */
