@@ -84,13 +84,14 @@ Layout::heading(
             <p class="empty">Ningún vehículo terminado pendiente de entrega.</p>
         <?php else: ?>
         <ul class="ready-list">
-            <?php foreach ($ready as $o): $first = strtok((string) $o['client_name'], ' '); ?>
+            <?php $vatRate = TallerApp\Settings\Settings::float('default_vat_rate', 21);
+            foreach ($ready as $o): $first = strtok((string) $o['client_name'], ' '); $orderTotal = WorkOrderRepository::total($o); ?>
                 <li>
                     <a class="ready-main" href="<?= e(url('private/work-order.php', ['id' => $o['id']])) ?>">
                         <span class="plate"><?= e($o['registration_plate']) ?></span>
                         <span><strong><?= e($o['client_name']) ?></strong><span class="muted small"><?= e($o['vehicle_name']) ?> · <?= e($o['work_order_number']) ?></span></span>
                     </a>
-                    <span class="ready-actions"><?= Layout::contactButtons($o['client_phone'], "Hola {$first}, tu {$o['vehicle_name']} ({$o['registration_plate']}) ya está listo para recoger. ¡Te esperamos!") ?></span>
+                    <span class="ready-actions"><?= Layout::contactButtons($o['client_phone'], TallerApp\Settings\Messages::render('wa_ready', ['nombre' => (string) $first, 'vehiculo' => $o['vehicle_name'], 'matricula' => $o['registration_plate'], 'importe' => money($orderTotal + round($orderTotal * $vatRate / 100, 2))])) ?></span>
                 </li>
             <?php endforeach; ?>
         </ul>

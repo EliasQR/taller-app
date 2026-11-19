@@ -56,7 +56,9 @@ public/                 Lo único que debe servir el navegador
   cancelar piden confirmación. En estado Entregado o Cancelado no se pueden modificar.
 - **Presupuestos y facturas** copian las líneas de la orden en ese momento. Una factura por orden;
   su estado (pendiente, parcial, pagada) se calcula con los cobros.
-- **Roles**: Administrador (todo) y Empleado (todo salvo configuración y usuarios).
+- **Roles**: Administrador (todo) y Empleado (todo el trabajo diario, sin el panel de administración).
+- **Modo administración**: desde el menú de tu nombre (arriba a la derecha) un administrador pasa del modo taller al modo administración confirmando su contraseña una vez. Ahí están usuarios, datos del taller, seguridad y sesiones (quién está conectado, cerrar sesiones, intentos fallidos), historial de actividad (filtros y CSV), copias de seguridad (.sql o .zip con fotos y documentos, sin programas externos) y funcionamiento (flujo de estados completo o corto, prefijos y primer número de órdenes y facturas, plantillas de WhatsApp). Las páginas `admin-*.php` exigen ese modo.
+- **Sesiones**: cada dispositivo conectado es una fila de `user_sessions` (solo se guarda el hash del testigo). Por defecto, una sola sesión por cuenta.
 
 ## Hosting
 

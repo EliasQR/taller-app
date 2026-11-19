@@ -81,6 +81,16 @@
         document.querySelectorAll('aside a').forEach((a) => a.addEventListener('click', () => { toggle.checked = false; }));
     }
 
+    /* 6b. Menú de la cuenta (avatar): se cierra al pulsar fuera o con Escape, y no se abre a la vez que la campana. */
+    const userMenu = document.getElementById('user-menu');
+    if (userMenu) {
+        const bell = document.getElementById('bell');
+        document.addEventListener('click', (e) => { if (userMenu.open && !userMenu.contains(e.target)) userMenu.open = false; });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') userMenu.open = false; });
+        userMenu.addEventListener('toggle', () => { if (userMenu.open && bell) bell.open = false; });
+        bell?.addEventListener('toggle', () => { if (bell.open) userMenu.open = false; });
+    }
+
     /* 7. En el móvil la cabecera se esconde al bajar y vuelve al subir. */
     const header = document.querySelector('main > header');
     if (header && window.matchMedia('(max-width: 800px)').matches) {

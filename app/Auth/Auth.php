@@ -15,7 +15,7 @@ final class Auth
     public static function attempt(PDO $database, string $email, string $password): bool
     {
         $statement = $database->prepare(
-            'SELECT id, name, surname, email, password_hash, session_token
+            'SELECT id, name, surname, email, password_hash
              FROM users WHERE email = :email AND is_active = 1 LIMIT 1'
         );
         $statement->execute(['email' => mb_strtolower(trim($email))]);
@@ -38,14 +38,11 @@ final class Auth
             'roles' => $roles,
         ];
 
-        // Con «una sola sesión» cada inicio crea un testigo nuevo y cierra las demás sesiones.
-        // Con varias sesiones permitidas se reutiliza el testigo actual (si existe).
-        $multiple = \TallerApp\Settings\Settings::get('allow_multiple_sessions', '0') === '1';
-        if ($multiple && $user['session_token']) {
-            $_SESSION['session_token'] = (string) $user['session_token'];
-        } else {
-            self::rotateSessionToken($database, (int) $user['id'], true);
+        // Con «una sola sesión» (por defecto) entrar en un dispositivo cierra la sesión en los demás.
+        if (\TallerApp\Settings\Settings::get('allow_multiple_sessions', '0') !== '1') {
+            SessionRegistry::closeAllFor($database, (int) $user['id'], false);
         }
+        SessionRegistry::open($database, (int) $user['id']);
         LoginThrottle::clear($database, (string) $user['email']);
         ActivityLogger::log($database, (int) $user['id'], 'login_success', 'user', (int) $user['id']);
 
@@ -83,6 +80,7 @@ final class Auth
 
         $last = (int) ($_SESSION['last_activity'] ?? time());
         if (time() - $last > self::IDLE_MINUTES * 60) {
+            SessionRegistry::closeCurrent(\TallerApp\Database\Connection::get(databaseConfig()));
             $_SESSION = [];
             session_regenerate_id(true);
             Session::flash('notice', 'Tu sesión se cerró tras ' . (self::IDLE_MINUTES / 60) . ' horas sin actividad. Vuelve a entrar.');
@@ -96,21 +94,25 @@ final class Auth
         // En cada petición se comprueba que la cuenta sigue activa y se refrescan nombre y roles,
         // así un usuario desactivado o borrado queda fuera al momento y los cambios de rol se aplican ya.
         $database = \TallerApp\Database\Connection::get(databaseConfig());
-        $statement = $database->prepare('SELECT name, surname, email, session_token FROM users WHERE id = ? AND is_active = 1');
+        $statement = $database->prepare('SELECT name, surname, email FROM users WHERE id = ? AND is_active = 1');
         $statement->execute([$user['id']]);
         $fresh = $statement->fetch();
         if (!$fresh) {
             self::kickOut('Tu cuenta ya no está activa. Contacta con el administrador.');
         }
-        // El testigo de esta sesión debe coincidir con el de la cuenta: si no, se abrió otra sesión,
-        // se cambió la contraseña o se cerraron todas las sesiones desde otro dispositivo.
-        $mine = (string) ($_SESSION['session_token'] ?? '');
-        if (!$fresh['session_token'] || $mine === '' || !hash_equals((string) $fresh['session_token'], $mine)) {
-            self::kickOut('Tu sesión se ha cerrado porque se entró con tu cuenta desde otro dispositivo o se cambió la contraseña. Vuelve a entrar.');
+        // La sesión de este navegador debe seguir registrada: si no, se entró desde otro dispositivo,
+        // se cambió la contraseña o alguien la cerró (tú desde otro equipo o un administrador).
+        if (SessionRegistry::check($database, (int) $user['id'], $touch) === null) {
+            self::kickOut('Tu sesión se ha cerrado: se entró con tu cuenta desde otro dispositivo, se cambió la contraseña o se cerró desde otro equipo. Vuelve a entrar.');
         }
-        unset($fresh['session_token']);
-        $user = array_merge($user, $fresh, ['roles' => self::rolesFor($database, (int) $user['id'])]);
+        $roles = self::rolesFor($database, (int) $user['id']);
+        // Quien deja de ser administrador sale del modo administración al momento.
+        if (!in_array('administrator', $roles, true)) {
+            unset($_SESSION['admin_mode']);
+        }
+        $user = array_merge($user, $fresh, ['roles' => $roles]);
         $_SESSION['user'] = $user;
+        $user['admin_mode'] = !empty($_SESSION['admin_mode']);
 
         return $user;
     }
@@ -121,6 +123,7 @@ final class Auth
         if ($user !== null) {
             ActivityLogger::log($database, $user['id'], 'logout', 'user', $user['id']);
         }
+        SessionRegistry::closeCurrent($database);
 
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
@@ -131,22 +134,37 @@ final class Auth
     }
 
     /**
-     * Crea un testigo nuevo para la cuenta: todas sus sesiones abiertas se cierran en su siguiente clic.
-     * Con $keepCurrent la sesión de este navegador recibe el testigo nuevo y sigue abierta.
+     * Cierra todas las sesiones abiertas de la cuenta (se quedan fuera en su siguiente clic).
+     * Con $keepCurrent la sesión de este navegador sigue abierta.
      */
     public static function rotateSessionToken(PDO $database, int $userId, bool $keepCurrent): void
     {
-        // El testigo solo se guarda en el servidor (base de datos y sesión), nunca viaja al navegador.
-        $token = bin2hex(random_bytes(32));
-        $database->prepare('UPDATE users SET session_token = ? WHERE id = ?')->execute([$token, $userId]);
-        if ($keepCurrent) {
-            Session::start();
-            $_SESSION['session_token'] = $token;
+        SessionRegistry::closeAllFor($database, $userId, $keepCurrent);
+    }
+
+    /** true si la sesión actual está en modo administración (se activa con la contraseña). */
+    public static function inAdminMode(): bool
+    {
+        Session::start();
+
+        return !empty($_SESSION['admin_mode']) && self::hasRole('administrator');
+    }
+
+    public static function setAdminMode(PDO $database, bool $on): void
+    {
+        Session::start();
+        if ($on) {
+            session_regenerate_id(true); // cambio de privilegios: identificador de sesión nuevo
+            $_SESSION['admin_mode'] = true;
+        } else {
+            unset($_SESSION['admin_mode']);
         }
+        SessionRegistry::setAdminMode($database, $on);
     }
 
     private static function kickOut(string $message): never
     {
+        SessionRegistry::closeCurrent(\TallerApp\Database\Connection::get(databaseConfig()));
         $_SESSION = [];
         session_regenerate_id(true);
         Session::flash('notice', $message);

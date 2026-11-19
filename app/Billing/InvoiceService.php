@@ -53,7 +53,8 @@ final class InvoiceService
             if ($again->fetchColumn()) {
                 throw ValidationException::single('Esta orden ya tiene factura.');
             }
-            $number = WorkOrderService::nextNumber($db, 'F', 'invoices', 'invoice_number');
+            $number = WorkOrderService::nextNumber($db, \TallerApp\Settings\Settings::get('number_prefix_invoice', 'F'), 'invoices', 'invoice_number',
+                (int) \TallerApp\Settings\Settings::get('number_start_invoice', '1'));
             $db->prepare(
                 "INSERT INTO invoices (invoice_number, work_order_id, quote_id, client_id, status_id, issued_on, subtotal, vat_rate, vat_amount, total, created_by_user_id)
                  SELECT ?, ?, ?, ?, id, CURDATE(), ?, ?, ?, ?, ? FROM invoice_statuses WHERE code = 'pending'"

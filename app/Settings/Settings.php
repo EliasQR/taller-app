@@ -22,6 +22,16 @@ final class Settings
         'quote_valid_days' => 'Validez de presupuestos (días)',
         'invoice_footer' => 'Texto al pie de facturas',
         'allow_multiple_sessions' => 'Permitir varias sesiones a la vez',
+        'status_flow' => 'Flujo de estados de las órdenes',
+        'number_prefix_work_order' => 'Prefijo de las órdenes',
+        'number_prefix_invoice' => 'Prefijo de las facturas',
+        'number_start_work_order' => 'Primer número de orden del año',
+        'number_start_invoice' => 'Primer número de factura del año',
+        'wa_ready' => 'Mensaje: vehículo listo',
+        'wa_quote' => 'Mensaje: presupuesto',
+        'wa_parts' => 'Mensaje: esperando piezas',
+        'wa_order' => 'Mensaje: otros estados',
+        'wa_client' => 'Mensaje: ficha del cliente',
     ];
 
     /** @var array<string,string>|null */

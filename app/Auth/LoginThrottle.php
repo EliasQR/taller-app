@@ -57,6 +57,40 @@ final class LoginThrottle
         self::record($db, 'reset', null);
     }
 
+    /**
+     * Intentos fallidos de las últimas 24 h agrupados por email e IP (para el panel de administración).
+     * El email no se guarda: se reconoce comparando el hash con el de las cuentas existentes.
+     */
+    public static function recentFailures(PDO $db): array
+    {
+        $rows = $db->query(
+            "SELECT email_hash, ip, COUNT(*) AS attempts, MAX(attempted_at) AS last_at,
+                    SUM(attempted_at > NOW() - INTERVAL " . self::WINDOW_MINUTES . " MINUTE) AS recent
+             FROM login_attempts WHERE scope = 'login' AND attempted_at > NOW() - INTERVAL 1 DAY
+             GROUP BY email_hash, ip ORDER BY last_at DESC LIMIT 100"
+        )->fetchAll();
+        $accounts = [];
+        foreach ($db->query('SELECT name, surname, email FROM users') as $u) {
+            $accounts[self::hash((string) $u['email'])] = trim($u['name'] . ' ' . ($u['surname'] ?? ''));
+        }
+        $ipCounts = [];
+        foreach ($rows as $row) {
+            $ipCounts[$row['ip']] = ($ipCounts[$row['ip']] ?? 0) + (int) $row['recent'];
+        }
+        foreach ($rows as &$row) {
+            $row['account'] = $accounts[$row['email_hash']] ?? null;
+            $row['blocked'] = (int) $row['recent'] >= self::MAX_PER_EMAIL_AND_IP || ($ipCounts[$row['ip']] ?? 0) >= self::MAX_PER_IP;
+        }
+
+        return $rows;
+    }
+
+    /** Borra los intentos fallidos de un email desde una IP (y los de esa IP, si estaba bloqueada entera). */
+    public static function unblock(PDO $db, string $emailHash, string $ip): void
+    {
+        $db->prepare("DELETE FROM login_attempts WHERE scope = 'login' AND (email_hash = ? OR ip = ?)")->execute([$emailHash, $ip]);
+    }
+
     private static function count(PDO $db, string $scope, string $column, string $value): int
     {
         $statement = $db->prepare(

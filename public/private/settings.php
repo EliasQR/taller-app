@@ -2,10 +2,9 @@
 declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
-use TallerApp\Auth\PasswordPolicy;
+use TallerApp\Auth\{PasswordPolicy, SessionRegistry};
 use TallerApp\Http\Page;
 use TallerApp\Notifications\SoundCatalog;
-use TallerApp\Settings\Settings;
 use TallerApp\Support\{Input, ValidationException};
 use TallerApp\Users\{UserPreferences, UserRepository};
 use TallerApp\View\{Form, Layout};
@@ -14,10 +13,11 @@ use TallerApp\View\{Form, Layout};
 $isAdmin = Page::isAdmin($user);
 
 $tabs = ['perfil' => 'Mi perfil', 'apariencia' => 'Apariencia', 'avisos' => 'Avisos', 'menu' => 'Menú y accesos'];
-if ($isAdmin) {
-    $tabs += ['taller' => 'Datos del taller', 'usuarios' => 'Usuarios'];
-}
 $tab = (string) ($_GET['tab'] ?? 'perfil');
+// Los datos del taller y los usuarios están ahora en el modo administración.
+if ($isAdmin && in_array($tab, ['taller', 'usuarios'], true)) {
+    redirect($tab === 'taller' ? 'private/admin-workshop.php' : 'private/admin-users.php');
+}
 if (!isset($tabs[$tab])) {
     $tab = 'perfil';
 }
@@ -87,24 +87,6 @@ if (Page::isPost()) {
                 UserPreferences::reset($db, $user['id']);
                 Page::flash('notice', 'Se han restaurado tus preferencias por defecto.');
                 break;
-            case 'workshop':
-                if (!$isAdmin) {
-                    break;
-                }
-                $values = [];
-                foreach (array_keys(Settings::KEYS) as $key) {
-                    $values[$key] = (string) $in->str($key, Settings::KEYS[$key], $key === 'workshop_name', $key === 'invoice_footer' ? 2000 : 255);
-                }
-                foreach (['default_vat_rate', 'default_hourly_rate'] as $key) {
-                    $number = $in->decimal($key, Settings::KEYS[$key], true, 0.0, $key === 'default_vat_rate' ? 100.0 : 999999.0);
-                    $values[$key] = $number === null ? '' : number_format($number, 2, '.', '');
-                }
-                $values['quote_valid_days'] = (string) $in->int('quote_valid_days', Settings::KEYS['quote_valid_days'], true, 1, 365);
-                $values['allow_multiple_sessions'] = $in->bool('allow_multiple_sessions') ? '1' : '0';
-                $in->check();
-                Settings::save($db, $values);
-                Page::flash('notice', 'Datos del taller guardados.');
-                break;
         }
         redirect('private/settings.php', ['tab' => $tab]);
     } catch (ValidationException $e) {
@@ -155,7 +137,15 @@ echo Form::errorSummary($errors);
     </div>
     <div class="settings-section">
         <h3>Sesiones</h3>
-        <p class="muted">Si has entrado en un ordenador o móvil que no es tuyo, o crees que alguien usa tu cuenta, cierra las demás sesiones. Esta seguirá abierta.</p>
+        <p class="muted">Dónde tienes la sesión abierta ahora. Si has entrado en un ordenador o móvil que no es tuyo, o crees que alguien usa tu cuenta, cierra las demás sesiones. Esta seguirá abierta.</p>
+        <ul class="device-list">
+        <?php $currentSession = SessionRegistry::currentId($db);
+        foreach (SessionRegistry::active($db, $user['id']) as $s): [$device, $mobile] = SessionRegistry::describeDevice((string) $s['user_agent']); ?>
+            <li><span class="device-icon" aria-hidden="true"><?= $mobile ? '📱' : '💻' ?></span>
+                <span><strong><?= e($device) ?></strong><?= (int) $s['id'] === $currentSession ? ' ' . Layout::badge('Este dispositivo', 'ok') : '' ?>
+                <small class="muted">IP <?= e($s['ip']) ?> · desde <?= e(dateTimeEs($s['created_at'])) ?></small></span></li>
+        <?php endforeach; ?>
+        </ul>
         <form method="post">
             <?= Form::csrf() ?><input type="hidden" name="action" value="logout_others">
             <button class="btn btn-danger" onclick="return confirm('¿Cerrar tu sesión en todos los demás dispositivos?')">Cerrar sesión en los demás dispositivos</button>
@@ -347,49 +337,5 @@ echo Form::errorSummary($errors);
     </div>
 </form>
 
-<?php elseif ($tab === 'taller' && $isAdmin): $settings = $action === 'workshop' ? $_POST : Settings::all(); ?>
-<section class="panel">
-    <p class="muted small" style="margin-top:0">Aparecen en presupuestos y facturas y afectan a todos los usuarios.</p>
-    <form method="post">
-        <?= Form::csrf() ?><input type="hidden" name="action" value="workshop">
-        <div class="form-grid cols-3">
-            <?= Form::input('workshop_name', 'Nombre del taller *', $settings['workshop_name'] ?? '', $errors, ['required' => true]) ?>
-            <?= Form::input('workshop_tax_id', 'NIF / CIF', $settings['workshop_tax_id'] ?? '', $errors) ?>
-            <?= Form::input('workshop_phone', 'Teléfono', $settings['workshop_phone'] ?? '', $errors, ['type' => 'tel']) ?>
-            <?= Form::input('workshop_email', 'Email', $settings['workshop_email'] ?? '', $errors, ['type' => 'email']) ?>
-            <?= Form::input('workshop_address', 'Dirección', $settings['workshop_address'] ?? '', $errors, ['wide' => true]) ?>
-            <?= Form::input('default_vat_rate', 'IVA por defecto (%)', $settings['default_vat_rate'] ?? '21', $errors, ['inputmode' => 'decimal', 'required' => true]) ?>
-            <?= Form::input('default_hourly_rate', 'Precio hora mano de obra', $settings['default_hourly_rate'] ?? '', $errors, ['inputmode' => 'decimal', 'required' => true]) ?>
-            <?= Form::input('currency_symbol', 'Símbolo de moneda', $settings['currency_symbol'] ?? '€', $errors, ['maxlength' => 5]) ?>
-            <?= Form::input('quote_valid_days', 'Validez de presupuestos (días)', $settings['quote_valid_days'] ?? '15', $errors, ['inputmode' => 'numeric', 'required' => true]) ?>
-            <?= Form::textarea('invoice_footer', 'Texto al pie de las facturas', $settings['invoice_footer'] ?? '', $errors, ['rows' => 2]) ?>
-            <div class="field field-wide">
-                <label class="check"><input type="checkbox" name="allow_multiple_sessions" value="1" <?= ($settings['allow_multiple_sessions'] ?? '0') === '1' ? 'checked' : '' ?>> Permitir que una cuenta esté abierta en varios dispositivos a la vez</label>
-                <span class="hint">Desactivado (recomendado): al entrar en un dispositivo se cierra la sesión en los demás. Así nadie puede usar tu cuenta a la vez que tú sin que lo notes.</span>
-            </div>
-        </div>
-        <div class="form-actions"><button class="btn btn-primary">Guardar datos del taller</button></div>
-    </form>
-</section>
-
-<?php elseif ($tab === 'usuarios' && $isAdmin): ?>
-<section class="panel">
-    <div class="panel-head"><h2>Usuarios</h2><?= Layout::button('+ Nuevo usuario', url('private/user-form.php')) ?></div>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
-        <tbody>
-        <?php foreach (UserRepository::all($db) as $u): ?>
-            <tr>
-                <td><?= e(trim($u['name'] . ' ' . ($u['surname'] ?? ''))) ?><?= (int) $u['id'] === $user['id'] ? ' <span class="muted small">(tú)</span>' : '' ?></td>
-                <td><?= e($u['email'] ?? '—') ?></td>
-                <td><?= e(UserRepository::ROLES[$u['role']] ?? 'Sin rol') ?></td>
-                <td><?= $u['is_active'] ? Layout::badge('Activo', 'ok') : Layout::badge('Desactivado', 'inactive') ?></td>
-                <td class="num"><a class="btn btn-ghost btn-sm" href="<?= e(url('private/user-form.php', ['id' => $u['id']])) ?>">Editar</a></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table></div>
-    <p class="muted small">Los empleados usan todo el taller pero no ven los datos del taller ni gestionan usuarios. Cada uno tiene sus propias preferencias de apariencia, avisos y menú.</p>
-</section>
 <?php endif; ?>
 <?php Layout::end();

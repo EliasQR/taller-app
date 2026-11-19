@@ -28,7 +28,8 @@ final class WorkOrderService
 
         $db->beginTransaction();
         try {
-            $number = self::nextNumber($db, 'OT', 'work_orders', 'work_order_number');
+            $number = self::nextNumber($db, \TallerApp\Settings\Settings::get('number_prefix_work_order', 'OT'), 'work_orders', 'work_order_number',
+                (int) \TallerApp\Settings\Settings::get('number_start_work_order', '1'));
             $db->prepare(
                 "INSERT INTO work_orders (work_order_number, appointment_id, vehicle_id, client_id, assigned_user_id, status_id, received_at,
                     entry_mileage, customer_reason, notes, created_by_user_id, updated_by_user_id)
@@ -65,14 +66,18 @@ final class WorkOrderService
         return $id;
     }
 
-    /** Número correlativo por año: PREFIJO-2026-0001 */
-    public static function nextNumber(PDO $db, string $prefix, string $table, string $column): string
+    /**
+     * Número correlativo por año: PREFIJO-2026-0001. $start permite seguir la numeración de un
+     * programa anterior (si en el año ya hay números, se continúa desde el último).
+     */
+    public static function nextNumber(PDO $db, string $prefix, string $table, string $column, int $start = 1): string
     {
         $base = $prefix . '-' . date('Y') . '-';
-        $statement = $db->prepare("SELECT {$column} FROM {$table} WHERE {$column} LIKE ? ORDER BY {$column} DESC LIMIT 1 FOR UPDATE");
-        $statement->execute([$base . '%']);
+        // El orden numérico (no alfabético) evita que «10000» quede detrás de «9999».
+        $statement = $db->prepare("SELECT {$column} FROM {$table} WHERE {$column} LIKE ? ORDER BY CHAR_LENGTH({$column}) DESC, {$column} DESC LIMIT 1 FOR UPDATE");
+        $statement->execute([str_replace(['%', '_'], ['\%', '\_'], $base) . '%']);
         $last = $statement->fetchColumn();
-        $next = $last ? (int) substr((string) $last, strlen($base)) + 1 : 1;
+        $next = max($last ? (int) substr((string) $last, strlen($base)) + 1 : 1, max(1, $start));
 
         return $base . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }

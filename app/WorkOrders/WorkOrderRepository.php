@@ -98,8 +98,51 @@ final class WorkOrderRepository
     }
 
     /** Estados a los que se puede pasar desde el estado indicado. */
+    /**
+     * Flujo corto (Administración › Funcionamiento): Recibido → En reparación → Terminado → Entregado,
+     * con «Esperando piezas» si hace falta. Las órdenes que ya estén en otro estado pueden seguir adelante.
+     */
+    public const SHORT_FLOW = [
+        'received' => ['in_repair'],
+        'diagnosis' => ['in_repair'],
+        'quotation' => ['in_repair'],
+        'awaiting_approval' => ['in_repair'],
+        'awaiting_parts' => ['in_repair'],
+        'in_repair' => ['awaiting_parts', 'finished'],
+        'testing' => ['finished'],
+        'finished' => ['delivered'],
+    ];
+
+    public static function shortFlow(): bool
+    {
+        return \TallerApp\Settings\Settings::get('status_flow', 'full') === 'short';
+    }
+
     public static function nextStatuses(PDO $db, int $statusId): array
     {
+        if (self::shortFlow()) {
+            $current = $db->prepare('SELECT code FROM work_order_statuses WHERE id = ?');
+            $current->execute([$statusId]);
+            $targets = self::SHORT_FLOW[(string) $current->fetchColumn()] ?? null;
+            if ($targets === null) {
+                return []; // estado final (entregado o cancelado)
+            }
+            $targets[] = 'cancelled';
+            $statement = $db->prepare(
+                'SELECT id, code, name FROM work_order_statuses WHERE code IN (' . implode(',', array_fill(0, count($targets), '?')) . ') ORDER BY display_order'
+            );
+            $statement->execute($targets);
+
+            return array_map(static fn (array $s) => $s + [
+                'requires_confirmation' => in_array($s['code'], ['delivered', 'cancelled'], true) ? 1 : 0,
+                'required_action_code' => match ($s['code']) {
+                    'delivered' => 'vehicle_handover',
+                    'cancelled' => 'cancellation_reason',
+                    default => null,
+                },
+            ], $statement->fetchAll());
+        }
+
         $statement = $db->prepare(
             'SELECT s.id, s.code, s.name, t.requires_confirmation, t.required_action_code
              FROM work_order_status_transitions t JOIN work_order_statuses s ON s.id = t.to_status_id

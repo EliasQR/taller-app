@@ -39,7 +39,12 @@ Layout::heading('Órdenes de trabajo', Layout::button('+ Nueva orden', url('priv
 </form>
 <div class="toolbar chips">
     <a class="chip<?= $status === 'open' ? ' active' : '' ?>" href="<?= e(url('private/work-orders.php', ['q' => $q])) ?>">Abiertas (<?= $openCount ?>)</a>
-    <?php foreach ($statuses as $code => $s): ?>
+    <?php $short = WorkOrderRepository::shortFlow();
+    foreach ($statuses as $code => $s):
+        // Con el flujo corto solo se ven sus estados (y los demás si aún tienen órdenes).
+        if ($short && !in_array($code, ['received', 'in_repair', 'awaiting_parts', 'finished', 'delivered', 'cancelled'], true) && !(int) ($counts[$code] ?? 0) && $status !== $code) {
+            continue;
+        } ?>
         <a class="chip<?= $status === $code ? ' active' : '' ?>" href="<?= e(url('private/work-orders.php', ['status' => $code, 'q' => $q])) ?>"><?= e($s['name']) ?> (<?= (int) ($counts[$code] ?? 0) ?>)</a>
     <?php endforeach; ?>
     <a class="chip<?= $status === 'all' ? ' active' : '' ?>" href="<?= e(url('private/work-orders.php', ['status' => 'all', 'q' => $q])) ?>">Todas</a>

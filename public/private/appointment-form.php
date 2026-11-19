@@ -31,12 +31,12 @@ if (Page::isPost()) {
         if (isset($_POST['delete']) && $id) {
             AppointmentRepository::delete($db, $id, $user['id']);
             Page::flash('notice', 'Cita eliminada.');
-            redirect('private/appointments.php', ['from' => substr($appointment['scheduled_at'], 0, 10)]);
+            redirect('private/appointments.php', ['day' => substr($appointment['scheduled_at'], 0, 10), 'from' => substr($appointment['scheduled_at'], 0, 10)]);
         }
         $data = AppointmentRepository::fromInput($db, Input::post());
         AppointmentRepository::save($db, $id, $data, $user['id']);
         Page::flash('notice', $id ? 'Cita actualizada.' : 'Cita creada.');
-        redirect('private/appointments.php', ['from' => substr($data['scheduled_at'], 0, 10)]);
+        redirect('private/appointments.php', ['day' => substr($data['scheduled_at'], 0, 10), 'from' => substr($data['scheduled_at'], 0, 10)]);
     } catch (ValidationException $e) {
         $errors = $e->errors;
         $values = $_POST;

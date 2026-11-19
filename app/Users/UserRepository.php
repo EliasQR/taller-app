@@ -73,6 +73,9 @@ final class UserRepository
                     $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
                     // Contraseña nueva: se cierran las sesiones abiertas de ese usuario (la tuya sigue si eres tú).
                     \TallerApp\Auth\Auth::rotateSessionToken($db, $id, $id === $currentUserId);
+                } elseif (!$data['is_active']) {
+                    // Cuenta desactivada: fuera de todos sus dispositivos.
+                    \TallerApp\Auth\Auth::rotateSessionToken($db, $id, false);
                 }
                 ActivityLogger::log($db, $currentUserId, 'user_updated', 'user', $id);
             }

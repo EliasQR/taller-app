@@ -22,6 +22,12 @@ final class Page
             http_response_code(403);
             exit('No tienes permiso para ver esta página.');
         }
+        // Las páginas de administración exigen además el modo administración (se entra con la contraseña).
+        if ($requiredRole === 'administrator' && empty($user['admin_mode'])) {
+            $next = basename((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH));
+            $query = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY);
+            redirect('private/admin-mode.php', ['next' => $next . ($query !== '' ? '?' . $query : '')]);
+        }
 
         return [Connection::get(databaseConfig()), $user];
     }
