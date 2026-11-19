@@ -30,7 +30,7 @@ Layout::heading('Piezas', Layout::button('+ Nueva pieza', url('private/part-form
         <tbody>
         <?php foreach ($parts as $p): $isLow = (float) $p['current_stock'] <= (float) $p['minimum_stock']; $href = url('private/part.php', ['id' => $p['id']]); ?>
             <tr class="row-link<?= $isLow ? ' row-warn' : '' ?>" onclick="location.href='<?= e($href) ?>'">
-                <td><a href="<?= e($href) ?>"><strong><?= e($p['name']) ?></strong></a> <?= $isLow ? Layout::badge('Reponer', 'low') : '' ?></td>
+                <td><?php if ($p['photo_id']): ?><img class="part-thumb" src="<?= e(url('private/file.php', ['id' => $p['photo_id'], 'thumb' => 1])) ?>" alt="" loading="lazy"><?php endif; ?><a href="<?= e($href) ?>"><strong><?= e($p['name']) ?></strong></a> <?= $isLow ? Layout::badge('Reponer', 'low') : '' ?></td>
                 <td><?= e($p['reference_code']) ?></td>
                 <td><?= e($p['supplier_name'] ?? '—') ?></td>
                 <td class="num"><?= qty($p['current_stock']) ?></td>

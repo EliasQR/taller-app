@@ -94,4 +94,5 @@ echo Form::errorSummary($errors);
     <?php endif; ?>
 </section>
 </div>
+<?= TallerApp\View\FilesPanel::render($db, 'part', $id, $user, 'Fotos de la pieza, fichas técnicas, garantías…') ?>
 <?php Layout::end();

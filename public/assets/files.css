@@ -1,0 +1,60 @@
+/* Taller App – Fotos y documentos (usa las variables de color de app.css) */
+.files-panel .actions .btn svg,
+.camera-actions .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+.dropzone { border: 2px dashed var(--input-line); border-radius: 12px; padding: 14px; text-align: center; color: var(--muted); font-size: 14px; cursor: pointer; margin-bottom: 14px; transition: background .15s, border-color .15s; }
+.dropzone:hover, .dropzone.over { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+
+.upload-status { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); margin-bottom: 12px; font-size: 14px; }
+.upload-status.error { background: var(--bad-bg); color: var(--bad); }
+.upload-status progress { width: 100%; accent-color: var(--accent); }
+
+/* Galería de fotos */
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.photo { margin: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.photo a { display: block; aspect-ratio: 4 / 3; background: var(--hover); }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo figcaption { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 4px; font-size: 13.5px; min-width: 0; }
+.photo-caption { font-weight: 600; overflow-wrap: anywhere; }
+.photo-caption:empty { display: none; }
+.photo-actions { padding: 0 6px 6px; }
+
+/* Lista de documentos */
+.doc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.doc-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon name actions" "icon meta actions"; gap: 0 12px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.doc-list li:last-child { border-bottom: 0; }
+.doc-list .doc-icon { grid-area: icon; width: 36px; height: 36px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.doc-list .doc-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.doc-list > li > a { grid-area: name; overflow-wrap: anywhere; color: var(--text); }
+.doc-list .muted { grid-area: meta; }
+.doc-list .doc-actions { grid-area: actions; display: flex; gap: 6px; align-items: center; }
+
+/* Cámara */
+.camera-dialog { border: 0; border-radius: 16px; padding: 14px; width: min(760px, calc(100vw - 24px)); background: var(--card); color: var(--text); }
+.camera-dialog::backdrop, .lightbox::backdrop { background: rgba(8, 10, 12, .8); }
+.camera-stage { background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; max-height: 58vh; width: 100%; display: flex; align-items: center; justify-content: center; }
+.camera-dialog { max-height: calc(100vh - 24px); overflow-y: auto; }
+.camera-stage video, .camera-stage img { width: 100%; height: 100%; object-fit: contain; }
+.camera-error { color: var(--bad); }
+.camera-caption { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; font-size: 13px; font-weight: 600; }
+.camera-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+.camera-actions .js-close { margin-right: auto; }
+
+/* Visor de fotos */
+.lightbox { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh; overflow: visible; }
+.lightbox img { max-width: 92vw; max-height: 84vh; display: block; margin: auto; border-radius: 8px; }
+.lightbox p { color: #fff; text-align: center; margin: 10px 0 0; }
+.lightbox button { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(0, 0, 0, .55); color: #fff; border: 0; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; font-size: 28px; justify-content: center; }
+.lightbox .lb-prev { left: 16px; }
+.lightbox .lb-next { right: 16px; }
+.lightbox .lb-close { top: 24px; right: 16px; transform: none; font-size: 20px; }
+
+/* Miniatura en el listado de piezas */
+.part-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; vertical-align: middle; margin-right: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+
+@media (max-width: 800px) {
+    .doc-list li { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon name" "icon meta" "actions actions"; }
+    .doc-list .doc-actions { margin-top: 6px; }
+    .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .files-panel .panel-head { flex-wrap: wrap; }
+}

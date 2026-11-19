@@ -216,6 +216,7 @@ final class VehicleRepository
             foreach (['vehicle_owners', 'vehicle_mileage_readings', 'vehicle_maintenance_plans', 'vehicle_maintenances'] as $table) {
                 $db->prepare("DELETE FROM {$table} WHERE vehicle_id = ?")->execute([$id]);
             }
+            \TallerApp\Files\FileService::deleteForEntity($db, 'vehicle', $id);
             $db->prepare('DELETE FROM vehicles WHERE id = ?')->execute([$id]);
             ActivityLogger::log($db, $userId, 'vehicle_deleted', 'vehicle', $id);
             $db->commit();

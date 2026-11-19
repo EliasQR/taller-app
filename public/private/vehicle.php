@@ -114,4 +114,5 @@ echo Form::errorSummary($errors);
     <?php endif; ?>
 </section>
 </div>
+<?= TallerApp\View\FilesPanel::render($db, 'vehicle', $id, $user, 'Permiso de circulación, ficha técnica, fotos de daños previos…') ?>
 <?php Layout::end();

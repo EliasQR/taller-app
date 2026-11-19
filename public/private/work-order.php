@@ -278,4 +278,5 @@ echo Form::errorSummary($errors);
         });
     });
 </script>
+<?= TallerApp\View\FilesPanel::render($db, 'work_order', $id, $user, 'Fotos del estado del vehículo, piezas dañadas, presupuestos firmados…') ?>
 <?php Layout::end();

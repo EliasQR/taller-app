@@ -74,4 +74,5 @@ Layout::heading('Pedido #' . $id . ' · ' . $order['supplier_name'], $actions);
         <tfoot><tr><td colspan="5">Total (sin IVA)</td><td class="num"><?= money($total) ?></td></tr></tfoot>
     </table></div>
 </section>
+<?= TallerApp\View\FilesPanel::render($db, 'purchase_order', $id, $user, 'Albaranes y facturas del proveedor…') ?>
 <?php Layout::end();

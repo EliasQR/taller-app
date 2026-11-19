@@ -23,7 +23,10 @@ final class PartRepository
             $where[] = 'p.current_stock <= p.minimum_stock';
         }
         $statement = $db->prepare(
-            'SELECT p.*, s.name AS supplier_name FROM parts p LEFT JOIN suppliers s ON s.id = p.primary_supplier_id'
+            "SELECT p.*, s.name AS supplier_name,
+                    (SELECT f.id FROM files f WHERE f.entity_type = 'part' AND f.entity_id = p.id AND f.kind = 'photo'
+                     ORDER BY f.uploaded_at DESC LIMIT 1) AS photo_id
+             FROM parts p LEFT JOIN suppliers s ON s.id = p.primary_supplier_id"
             . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY p.name LIMIT ' . (int) $limit
         );
         $statement->execute($params);
@@ -131,6 +134,7 @@ final class PartRepository
         $db->beginTransaction();
         try {
             $db->prepare('DELETE FROM inventory_movements WHERE part_id = ?')->execute([$id]);
+            \TallerApp\Files\FileService::deleteForEntity($db, 'part', $id);
             $db->prepare('DELETE FROM parts WHERE id = ?')->execute([$id]);
             ActivityLogger::log($db, $userId, 'part_deleted', 'part', $id);
             $db->commit();

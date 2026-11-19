@@ -66,7 +66,7 @@ final class Layout
             . e(url('private/notifications.php')) . '" data-auto-hide="' . e($prefs['auto_hide_alerts']) . '"';
 
         echo '<!doctype html><html lang="es"' . $htmlAttrs . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=11"></head><body' . $bodyAttrs . '>'
+            . '<title>' . e($title) . ' | ' . $brand . '</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"><link rel="stylesheet" href="' . e(url('assets/app.css')) . '?v=12"><link rel="stylesheet" href="' . e(url('assets/files.css')) . '?v=2"></head><body' . $bodyAttrs . '>'
             . '<input id="nav-toggle" type="checkbox"><label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>'
             . '<aside><a class="brand" href="' . e(url('private/index.php')) . '">' . $brand . '</a>'
             . self::renderNav($active, UserPreferences::list($prefs, 'hidden_menu'))
@@ -150,7 +150,7 @@ final class Layout
 
     public static function end(): void
     {
-        echo '</section></main><script src="' . e(url('assets/app.js')) . '?v=3"></script></body></html>';
+        echo '</section></main><script src="' . e(url('assets/app.js')) . '?v=3"></script><script src="' . e(url('assets/files.js')) . '?v=1"></script></body></html>';
     }
 
     /** Todas las entradas que se pueden ocultar del menú: archivo => "Grupo › Página". */
